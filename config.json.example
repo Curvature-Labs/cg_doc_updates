@@ -1,0 +1,6 @@
+{
+  "discord_webhook": "https://discord.com/api/webhooks/YOUR_WEBHOOK_ID/YOUR_WEBHOOK_TOKEN",
+  "base_url": "https://docs.coinglass.com",
+  "check_interval_hours": 24,
+  "notify_on": ["new_endpoint", "removed_endpoint", "content_change"]
+}

@@ -1,0 +1,637 @@
+{
+  "last_updated": "2026-01-14T23:11:56.998320+00:00",
+  "hashes": {
+    "/reference/getting-started-with-your-api": {
+      "md5": "d32b4acbefa2da6c2f548a901dbd163e",
+      "last_checked": "2026-01-14T23:09:48.299805+00:00"
+    },
+    "/reference/authentication": {
+      "md5": "59cd50bdbfa667d5a105171bc2930dec",
+      "last_checked": "2026-01-14T23:09:48.997117+00:00"
+    },
+    "/reference/responses-error-codes": {
+      "md5": "18bbfc839bb1750b94dbd2d3ba4d960a",
+      "last_checked": "2026-01-14T23:09:49.610181+00:00"
+    },
+    "/reference/endpoint-overview": {
+      "md5": "1cdaa57e74ab56c1acd37fd7104fe90a",
+      "last_checked": "2026-01-14T23:09:50.342089+00:00"
+    },
+    "/reference/change-log": {
+      "md5": "b7c23858bd08144727362f34f31e28fd",
+      "last_checked": "2026-01-14T23:09:51.108322+00:00"
+    },
+    "/reference/coins": {
+      "md5": "96f955214e317c1b9adadb5795b81e31",
+      "last_checked": "2026-01-14T23:09:51.778480+00:00"
+    },
+    "/reference/supported-exchanges": {
+      "md5": "c9f0f22e0372800f8c8770b8d8ad04c0",
+      "last_checked": "2026-01-14T23:09:52.484334+00:00"
+    },
+    "/reference/instruments": {
+      "md5": "9970fd88a613c541a4528e384e9ba366",
+      "last_checked": "2026-01-14T23:09:53.141288+00:00"
+    },
+    "/reference/coins-markets": {
+      "md5": "c3322fae326325727ebfc3d087a104a5",
+      "last_checked": "2026-01-14T23:09:53.889128+00:00"
+    },
+    "/reference/pairs-markets": {
+      "md5": "24b95f3d0fb5ab6cf722cd2bc4e121f5",
+      "last_checked": "2026-01-14T23:09:54.699079+00:00"
+    },
+    "/reference/coins-price-change": {
+      "md5": "dfdb93c6afdf6b88b30b99b8febad3b6",
+      "last_checked": "2026-01-14T23:09:55.449218+00:00"
+    },
+    "/reference/price-ohlc-history": {
+      "md5": "161cedcb34404b2f8b06bc7d509f458b",
+      "last_checked": "2026-01-14T23:09:56.150593+00:00"
+    },
+    "/reference/delisted-exchange-and-pair": {
+      "md5": "cf25e399a8aede123c7b63d0494f8b17",
+      "last_checked": "2026-01-14T23:09:56.839903+00:00"
+    },
+    "/reference/exchange-list": {
+      "md5": "9627b9c5adf39d637a721b0201be3d93",
+      "last_checked": "2026-01-14T23:09:57.524990+00:00"
+    },
+    "/reference/oi-ohlc-histroy": {
+      "md5": "61342d6eba1f15affee07740df012e79",
+      "last_checked": "2026-01-14T23:09:58.368142+00:00"
+    },
+    "/reference/oi-ohlc-aggregated-history": {
+      "md5": "3c5b4164ee08d092244cb9d6f560d657",
+      "last_checked": "2026-01-14T23:09:59.294797+00:00"
+    },
+    "/reference/oi-ohlc-aggregated-stablecoin-margin-history": {
+      "md5": "e7e542502da1d146946d499bc7f653aa",
+      "last_checked": "2026-01-14T23:09:59.969679+00:00"
+    },
+    "/reference/oi-ohlc-aggregated-coin-margin-history": {
+      "md5": "5bf311b2e91d934592a2ef2ea41a1f1e",
+      "last_checked": "2026-01-14T23:10:00.881673+00:00"
+    },
+    "/reference/oi-exchange-list": {
+      "md5": "4972903918c661aa7e8d0454e2a8fa75",
+      "last_checked": "2026-01-14T23:10:01.666880+00:00"
+    },
+    "/reference/oi-exchange-history-chart": {
+      "md5": "394e5fe49c54b649d42d9f97bcb06c59",
+      "last_checked": "2026-01-14T23:10:02.308550+00:00"
+    },
+    "/reference/fr-ohlc-histroy": {
+      "md5": "bb7753a749ff34b83650c60d4b3f4d48",
+      "last_checked": "2026-01-14T23:10:03.258222+00:00"
+    },
+    "/reference/oi-weight-ohlc-history": {
+      "md5": "bc6030510046d858f6f0bb41e4fdac9b",
+      "last_checked": "2026-01-14T23:10:04.006293+00:00"
+    },
+    "/reference/vol-weight-ohlc-history": {
+      "md5": "0a12b90c86cb88e55e3ed7f8f949b980",
+      "last_checked": "2026-01-14T23:10:05.208262+00:00"
+    },
+    "/reference/fr-exchange-list": {
+      "md5": "2fd7713577eb5313360c005e91b4847b",
+      "last_checked": "2026-01-14T23:10:05.974892+00:00"
+    },
+    "/reference/cumulative-exchange-list": {
+      "md5": "1f1e8513fded6b30f36fc7440be29d9e",
+      "last_checked": "2026-01-14T23:10:06.741220+00:00"
+    },
+    "/reference/fr-arbitrage": {
+      "md5": "bfaa7e214f2315ca4d0a1f0a1d1d6827",
+      "last_checked": "2026-01-14T23:10:07.475801+00:00"
+    },
+    "/reference/global-longshort-account-ratio": {
+      "md5": "147c1c7cc1ff39ad52665b58ee4e7f9c",
+      "last_checked": "2026-01-14T23:10:08.295144+00:00"
+    },
+    "/reference/top-longshort-account-ratio": {
+      "md5": "1727e21b52a33255ff067eb8677f5428",
+      "last_checked": "2026-01-14T23:10:08.972771+00:00"
+    },
+    "/reference/top-longshort-position-ratio": {
+      "md5": "8ff26048b623e07742bc27a587fc05d8",
+      "last_checked": "2026-01-14T23:10:10.189626+00:00"
+    },
+    "/reference/taker-buysell-volume-exchange-list": {
+      "md5": "3047798d1acfd3f1d162e5a0da848211",
+      "last_checked": "2026-01-14T23:10:10.861481+00:00"
+    },
+    "/reference/net-position": {
+      "md5": "9c45bd7b850cd100df02e8d3f445d492",
+      "last_checked": "2026-01-14T23:10:11.555261+00:00"
+    },
+    "/reference/net-position-v2": {
+      "md5": "31befc29c4f03a235242251a52a0ccad",
+      "last_checked": "2026-01-14T23:10:12.273402+00:00"
+    },
+    "/reference/liquidation-history": {
+      "md5": "8ef529bffb31e7650baf121694de9b6f",
+      "last_checked": "2026-01-14T23:10:12.903398+00:00"
+    },
+    "/reference/aggregated-liquidation-history": {
+      "md5": "3bec43d2d63bb120cef2542983088bb0",
+      "last_checked": "2026-01-14T23:10:14.365326+00:00"
+    },
+    "/reference/liquidation-coin-list": {
+      "md5": "9e0111da501fa26b36eafd244c243f70",
+      "last_checked": "2026-01-14T23:10:15.270050+00:00"
+    },
+    "/reference/liquidation-exchange-list": {
+      "md5": "433ff98bd1ba87ee8b7c4545de83211f",
+      "last_checked": "2026-01-14T23:10:15.961472+00:00"
+    },
+    "/reference/liquidation-order": {
+      "md5": "d2b179e99f275f46c811d0f244426822",
+      "last_checked": "2026-01-14T23:10:16.615279+00:00"
+    },
+    "/reference/liquidation-heatmap": {
+      "md5": "c75c216874f9d7127e4aaaa4ac6785d3",
+      "last_checked": "2026-01-14T23:10:17.485626+00:00"
+    },
+    "/reference/liquidation-heatmap-model2": {
+      "md5": "add9b7564dd74703cdf0d0e5fc25670b",
+      "last_checked": "2026-01-14T23:10:18.208738+00:00"
+    },
+    "/reference/liquidation-heatmap-model3": {
+      "md5": "8e8c5a11f6a8b5262ca9fcc3a02746dd",
+      "last_checked": "2026-01-14T23:10:18.882818+00:00"
+    },
+    "/reference/liquidation-aggregate-heatmap": {
+      "md5": "5acf049c4eeef9c9d9b6c8154543e44a",
+      "last_checked": "2026-01-14T23:10:19.588678+00:00"
+    },
+    "/reference/liquidation-aggregate-heatmap-model2": {
+      "md5": "234e40fe42ba1b927daf610560972e7b",
+      "last_checked": "2026-01-14T23:10:20.268537+00:00"
+    },
+    "/reference/liquidation-aggregated-heatmap-model3": {
+      "md5": "9f41b9df3b77372b057518be70e52850",
+      "last_checked": "2026-01-14T23:10:20.941198+00:00"
+    },
+    "/reference/liquidation-map": {
+      "md5": "bce7b38d4227c5365dcbf17063c164da",
+      "last_checked": "2026-01-14T23:10:21.581581+00:00"
+    },
+    "/reference/liquidation-aggregated-map": {
+      "md5": "b4dbe05e611ec5175e4de2fe73059ae0",
+      "last_checked": "2026-01-14T23:10:22.216270+00:00"
+    },
+    "/reference/liquidation-max-pain": {
+      "md5": "648fd114f7c19256cebbfd3ea5231506",
+      "last_checked": "2026-01-14T23:10:22.855858+00:00"
+    },
+    "/reference/futures-orderbook-history": {
+      "md5": "262421b78a1136968e9fd9bc36de53a8",
+      "last_checked": "2026-01-14T23:10:23.581147+00:00"
+    },
+    "/reference/futures-aggregated-orderbook-history": {
+      "md5": "f37b6d0fd20206c919b0aeffacc9f2d7",
+      "last_checked": "2026-01-14T23:10:24.313242+00:00"
+    },
+    "/reference/orderbook-heatmap": {
+      "md5": "812bfd7e074b51efaf4c6821421d228c",
+      "last_checked": "2026-01-14T23:10:24.980986+00:00"
+    },
+    "/reference/large-orderbook": {
+      "md5": "a5cb5d724031ecec77f3896d280c4baa",
+      "last_checked": "2026-01-14T23:10:25.668286+00:00"
+    },
+    "/reference/large-orderbook-history": {
+      "md5": "c7963a41be4c73b590bf3cfd65b38247",
+      "last_checked": "2026-01-14T23:10:26.458672+00:00"
+    },
+    "/reference/hyperliquid-whale-alert": {
+      "md5": "414aa89968fcf593237ecb1a765345c9",
+      "last_checked": "2026-01-14T23:10:27.067104+00:00"
+    },
+    "/reference/hyperliquid-whale-position": {
+      "md5": "4835b09caf9192249fd12354ff0b1c03",
+      "last_checked": "2026-01-14T23:10:27.789513+00:00"
+    },
+    "/reference/hyperliquid-position": {
+      "md5": "7e026cf991fbe788a0c660a6c130fe98",
+      "last_checked": "2026-01-14T23:10:28.480905+00:00"
+    },
+    "/reference/hyperliquid-user-position": {
+      "md5": "299026d1b58f99b2d608e0b5102eb346",
+      "last_checked": "2026-01-14T23:10:29.213992+00:00"
+    },
+    "/reference/hyperliquid-wallet-position-distribution": {
+      "md5": "bd3594602581ce5765df9d7089f08908",
+      "last_checked": "2026-01-14T23:10:29.889608+00:00"
+    },
+    "/reference/hyperliquid-wallet-pnl-distribution": {
+      "md5": "84cd404a902eeaa66aaa5f9ea18f1112",
+      "last_checked": "2026-01-14T23:10:30.555603+00:00"
+    },
+    "/reference/taker-buysell-volume": {
+      "md5": "e116ccc84d569c52663f75f49df94509",
+      "last_checked": "2026-01-14T23:10:31.937126+00:00"
+    },
+    "/reference/aggregated-taker-buysell-volume-history": {
+      "md5": "65c9aa8e15de9ab13ac9a4067e1cd28b",
+      "last_checked": "2026-01-14T23:10:32.606319+00:00"
+    },
+    "/reference/futures-footprint": {
+      "md5": "86ad67cdfd709f73d4a25068ddc6bd95",
+      "last_checked": "2026-01-14T23:10:33.244923+00:00"
+    },
+    "/reference/futures-cvd-history": {
+      "md5": "7c193301892cd0e9177f5e3cf78fb29f",
+      "last_checked": "2026-01-14T23:10:34.709782+00:00"
+    },
+    "/reference/futures-aggregated-cvd-history": {
+      "md5": "8a70ff95c1d640afeae0091c057f8e72",
+      "last_checked": "2026-01-14T23:10:35.608676+00:00"
+    },
+    "/reference/futures-netflow-list": {
+      "md5": "c1d9f07728c209534aa698f50b1bd140",
+      "last_checked": "2026-01-14T23:10:36.283523+00:00"
+    },
+    "/reference/spot-supported-coins": {
+      "md5": "90c8dcfb8437beb2cf70b37a93b58063",
+      "last_checked": "2026-01-14T23:10:38.127207+00:00"
+    },
+    "/reference/spot-suported-exchange-pairs": {
+      "md5": "79d02720789ec0148103e4e9e2962fc1",
+      "last_checked": "2026-01-14T23:10:38.830126+00:00"
+    },
+    "/reference/spot-coins-markets": {
+      "md5": "0b3b162a20389a8d3a92e76f4c185aea",
+      "last_checked": "2026-01-14T23:10:39.514891+00:00"
+    },
+    "/reference/spot-pairs-markets": {
+      "md5": "edb471568fc682d9f7fe0e24ef4e6dc4",
+      "last_checked": "2026-01-14T23:10:40.216918+00:00"
+    },
+    "/reference/price-history": {
+      "md5": "f0dc8b00c1dcc04891ae5465f70df48f",
+      "last_checked": "2026-01-14T23:10:40.985841+00:00"
+    },
+    "/reference/spot-orderbook-history": {
+      "md5": "184e746f5915e088ad19db357e3b5c40",
+      "last_checked": "2026-01-14T23:10:43.273923+00:00"
+    },
+    "/reference/spot-aggregated-history": {
+      "md5": "9ba3628882fd23c4d011de9ec17fb8b4",
+      "last_checked": "2026-01-14T23:10:46.185315+00:00"
+    },
+    "/reference/orderbook-history-1": {
+      "md5": "9436df5d1b09ee1dfec8ecfbfce911e0",
+      "last_checked": "2026-01-14T23:10:48.408377+00:00"
+    },
+    "/reference/large-limit-order-1": {
+      "md5": "266e2efbe628696d12bcca3ec4a1eb03",
+      "last_checked": "2026-01-14T23:10:50.186629+00:00"
+    },
+    "/reference/large-orderbook-history-2": {
+      "md5": "079d235c9aced90f5456ef75df6bd3ab",
+      "last_checked": "2026-01-14T23:10:50.942848+00:00"
+    },
+    "/reference/spot-taker-buysell-ratio-history": {
+      "md5": "dd6d0217d04b173fe2f3c2b5681958ff",
+      "last_checked": "2026-01-14T23:10:51.691457+00:00"
+    },
+    "/reference/spot-aggregated-taker-buysell-history": {
+      "md5": "29c73d59d321633457d555c6b644fbf6",
+      "last_checked": "2026-01-14T23:10:52.366957+00:00"
+    },
+    "/reference/spot-footprint": {
+      "md5": "dedc4b83956d719c13fb25e95a9801eb",
+      "last_checked": "2026-01-14T23:10:53.032013+00:00"
+    },
+    "/reference/spot-cvd-history": {
+      "md5": "cfd3221f745891137358729fda05c96f",
+      "last_checked": "2026-01-14T23:10:53.811635+00:00"
+    },
+    "/reference/spot-aggregated-cvd-history": {
+      "md5": "5f34878e7930fb5d291a18f733036fd0",
+      "last_checked": "2026-01-14T23:10:54.726019+00:00"
+    },
+    "/reference/spot-netflow-list": {
+      "md5": "787bca7eba3910585682eeacbcd4a201",
+      "last_checked": "2026-01-14T23:10:55.524570+00:00"
+    },
+    "/reference/option-max-pain": {
+      "md5": "236b11b0bbc38426e62c6999c19d8884",
+      "last_checked": "2026-01-14T23:10:56.376983+00:00"
+    },
+    "/reference/info": {
+      "md5": "b83c7db955f3dc2ee29f0a00b892eb30",
+      "last_checked": "2026-01-14T23:10:57.075626+00:00"
+    },
+    "/reference/exchange-open-interest-history": {
+      "md5": "e6e0cfa35bfb2e7165df96baccde4d3a",
+      "last_checked": "2026-01-14T23:10:57.747541+00:00"
+    },
+    "/reference/exchange-volume-history": {
+      "md5": "dd55f380d0644292754fb5012df2cd8f",
+      "last_checked": "2026-01-14T23:10:58.386039+00:00"
+    },
+    "/reference/exchange-assets": {
+      "md5": "5436a9b86d702af82f848158d8825795",
+      "last_checked": "2026-01-14T23:11:00.295361+00:00"
+    },
+    "/reference/exchange-balance-list": {
+      "md5": "cf946b25214d982a78d4c8e00d67e1fc",
+      "last_checked": "2026-01-14T23:11:00.983898+00:00"
+    },
+    "/reference/exchange-balance-chart": {
+      "md5": "49ca053f8424d8658f5a456e4a690dfd",
+      "last_checked": "2026-01-14T23:11:01.644829+00:00"
+    },
+    "/reference/exchange-onchain-transfers": {
+      "md5": "bb9621ed25db9282bdb11bd540d0d78e",
+      "last_checked": "2026-01-14T23:11:02.466189+00:00"
+    },
+    "/reference/whale-transfer": {
+      "md5": "754cbb1a2d672e542ea881d7f7bdf486",
+      "last_checked": "2026-01-14T23:11:03.384076+00:00"
+    },
+    "/reference/coin-unlock-list": {
+      "md5": "d78a346d1e435913427cd965ec9998f9",
+      "last_checked": "2026-01-14T23:11:04.156681+00:00"
+    },
+    "/reference/token-vesting": {
+      "md5": "e2f7733b15e6c3dd202d1c41f6a1c979",
+      "last_checked": "2026-01-14T23:11:04.799309+00:00"
+    },
+    "/reference/bitcoin-etfs": {
+      "md5": "4ca99129dd32df1ab3b8d76c19268b22",
+      "last_checked": "2026-01-14T23:11:06.635562+00:00"
+    },
+    "/reference/hong-kong-bitcoin-etf-flow-history": {
+      "md5": "ccedc13d017c0c3dac888a085e44bc02",
+      "last_checked": "2026-01-14T23:11:07.365742+00:00"
+    },
+    "/reference/bitcoin-etf-netassets-history": {
+      "md5": "feade936e34c329d8bbafce9918a368a",
+      "last_checked": "2026-01-14T23:11:07.994981+00:00"
+    },
+    "/reference/etf-flows-history": {
+      "md5": "64e6eddb41eb8163286b331cf5b26ebf",
+      "last_checked": "2026-01-14T23:11:08.651030+00:00"
+    },
+    "/reference/bitcoin-etf-premium-discount-history": {
+      "md5": "0f8758db46d796ebfd6a1ac7ba3b24de",
+      "last_checked": "2026-01-14T23:11:09.388735+00:00"
+    },
+    "/reference/etf-history": {
+      "md5": "fc1ac86764793283686ebcb05080a34d",
+      "last_checked": "2026-01-14T23:11:10.146740+00:00"
+    },
+    "/reference/etf-price-ohlc-history": {
+      "md5": "136f743e8ad45e5738ee065adc516e82",
+      "last_checked": "2026-01-14T23:11:10.831031+00:00"
+    },
+    "/reference/etf-detail": {
+      "md5": "5949c03ffeaea126ac6037d272faf225",
+      "last_checked": "2026-01-14T23:11:11.559072+00:00"
+    },
+    "/reference/etf-aum": {
+      "md5": "c4fd05217ccb306e488cb6125232871c",
+      "last_checked": "2026-01-14T23:11:12.317893+00:00"
+    },
+    "/reference/ethereum-etf-netassets-history": {
+      "md5": "aea1b6aba087d39fab0a024154cf49e0",
+      "last_checked": "2026-01-14T23:11:12.983282+00:00"
+    },
+    "/reference/ethereum-etf-list": {
+      "md5": "d4c94299cdba725b51c1a058dc28d6b1",
+      "last_checked": "2026-01-14T23:11:13.691472+00:00"
+    },
+    "/reference/ethereum-etf-flows-history": {
+      "md5": "89e2b834279bfd01fd63e9eb60d8132c",
+      "last_checked": "2026-01-14T23:11:14.413388+00:00"
+    },
+    "/reference/grayscale-holding-list": {
+      "md5": "f85e5c264c3fba3ec60d17c6484c54f5",
+      "last_checked": "2026-01-14T23:11:15.080193+00:00"
+    },
+    "/reference/grayscale-premium-history": {
+      "md5": "23c3508e2a875d2f68a1727342d6d6a7",
+      "last_checked": "2026-01-14T23:11:15.774781+00:00"
+    },
+    "/reference/solana-etf-flows-history": {
+      "md5": "31f99cc3da5099ab7e6f6be6f949c9ed",
+      "last_checked": "2026-01-14T23:11:16.595729+00:00"
+    },
+    "/reference/xrp-etf-flows-history": {
+      "md5": "79913d9ee00f82f6e2947dedfd3a0f3a",
+      "last_checked": "2026-01-14T23:11:17.268899+00:00"
+    },
+    "/reference/futures-rsi-list": {
+      "md5": "1b707ae93c7510546660b5afb14cf39d",
+      "last_checked": "2026-01-14T23:11:19.118021+00:00"
+    },
+    "/reference/futures-indicators-rsi": {
+      "md5": "9a2b81bc3df2d9da287c38b49f583626",
+      "last_checked": "2026-01-14T23:11:19.808818+00:00"
+    },
+    "/reference/futures-indicators-ma": {
+      "md5": "0ecffeca0852398f24eb489b62ed30f8",
+      "last_checked": "2026-01-14T23:11:20.484557+00:00"
+    },
+    "/reference/futures-indicators-ema": {
+      "md5": "42974b450283f60c71e1086d455b2f67",
+      "last_checked": "2026-01-14T23:11:21.379429+00:00"
+    },
+    "/reference/futures-indicators-boll": {
+      "md5": "3692a54e499e3dcf130c965d0cbd902a",
+      "last_checked": "2026-01-14T23:11:22.088460+00:00"
+    },
+    "/reference/futures-indicators-macd": {
+      "md5": "4fe404bb37f7a8b91dc287befe8414a2",
+      "last_checked": "2026-01-14T23:11:22.760384+00:00"
+    },
+    "/reference/basis": {
+      "md5": "1ce9c0c5da987d21e763649063e8c291",
+      "last_checked": "2026-01-14T23:11:24.129285+00:00"
+    },
+    "/reference/whale-index": {
+      "md5": "19305e4d1da7067f8d25239f864fd76a",
+      "last_checked": "2026-01-14T23:11:24.856015+00:00"
+    },
+    "/reference/cgdi-index": {
+      "md5": "30e032fb03622237d7bf044942d51a8f",
+      "last_checked": "2026-01-14T23:11:25.562727+00:00"
+    },
+    "/reference/cdri-index": {
+      "md5": "4ebb9e4accfe3c4b377e71d883a4522b",
+      "last_checked": "2026-01-14T23:11:26.243234+00:00"
+    },
+    "/reference/coinbase-premium-index": {
+      "md5": "388b6303137019ca9e182c3cb2d0afe0",
+      "last_checked": "2026-01-14T23:11:26.943572+00:00"
+    },
+    "/reference/bitfinex-margin-long-short": {
+      "md5": "aaa494fec7095ab1c4a6f9d808034bcc",
+      "last_checked": "2026-01-14T23:11:27.639256+00:00"
+    },
+    "/reference/borrow-interest-rate": {
+      "md5": "d89616f8cf5f5f4b958ef63ccbbc6d40",
+      "last_checked": "2026-01-14T23:11:28.370640+00:00"
+    },
+    "/reference/ahr999": {
+      "md5": "1f155d2a5efc26f284bcd305771e5271",
+      "last_checked": "2026-01-14T23:11:29.043874+00:00"
+    },
+    "/reference/bull-market-peak-indicator": {
+      "md5": "9cc26cf168fd0f60d3b636ea68bc5a13",
+      "last_checked": "2026-01-14T23:11:29.720924+00:00"
+    },
+    "/reference/puell-multiple": {
+      "md5": "17358d3130727e73665c5732b3bf9d98",
+      "last_checked": "2026-01-14T23:11:30.389488+00:00"
+    },
+    "/reference/stock-flow": {
+      "md5": "05fba8c677dd85e6056ab189e7afe70b",
+      "last_checked": "2026-01-14T23:11:31.027364+00:00"
+    },
+    "/reference/pi": {
+      "md5": "409898ad3e3aa38518beaf0e04d5452b",
+      "last_checked": "2026-01-14T23:11:31.694301+00:00"
+    },
+    "/reference/golden-ratio-multiplier": {
+      "md5": "dd6d18bae6dc78a08286bec64abd8243",
+      "last_checked": "2026-01-14T23:11:32.412751+00:00"
+    },
+    "/reference/bitcoin-profitable-days": {
+      "md5": "2705e2e1803a36a2b90122688f9eb2ce",
+      "last_checked": "2026-01-14T23:11:33.127882+00:00"
+    },
+    "/reference/bitcoin-rainbow-chart": {
+      "md5": "13423e764cc3a44183912f4c1f3b0c1a",
+      "last_checked": "2026-01-14T23:11:33.878279+00:00"
+    },
+    "/reference/cryptofear-greedindex": {
+      "md5": "b5c88ea589ff102844d828a3712adb95",
+      "last_checked": "2026-01-14T23:11:34.588745+00:00"
+    },
+    "/reference/stablecoin-marketcap-history": {
+      "md5": "771b80e4a8254f0b54f1742cb82ac4c0",
+      "last_checked": "2026-01-14T23:11:35.279207+00:00"
+    },
+    "/reference/bitcoin-bubble-index": {
+      "md5": "cf950dca9bc230c874a0ab5edcd03ba7",
+      "last_checked": "2026-01-14T23:11:36.169445+00:00"
+    },
+    "/reference/tow-year-ma-multiplier": {
+      "md5": "9d70d5a9cfc121ff6b862f2c6520f599",
+      "last_checked": "2026-01-14T23:11:37.189339+00:00"
+    },
+    "/reference/tow-hundred-week-moving-avg-heatmap": {
+      "md5": "8d220c1b4d5c5d1f314a1d9023b3c10f",
+      "last_checked": "2026-01-14T23:11:37.882833+00:00"
+    },
+    "/reference/altcoin-season-index": {
+      "md5": "87877e4ba3c325ea718aaf2a3b330253",
+      "last_checked": "2026-01-14T23:11:38.625790+00:00"
+    },
+    "/reference/bitcoin-short-term-holder-sopr": {
+      "md5": "47c57d2320ce436e7fa272520a0f4318",
+      "last_checked": "2026-01-14T23:11:39.307774+00:00"
+    },
+    "/reference/bitcoin-long-term-holder-sopr": {
+      "md5": "85aff0a98ec53347ea09e03c63078c2c",
+      "last_checked": "2026-01-14T23:11:40.012785+00:00"
+    },
+    "/reference/bitcoin-short-term-holder-realized-price": {
+      "md5": "c4f9cbfbb65a14cb375be35b8220aa06",
+      "last_checked": "2026-01-14T23:11:40.649801+00:00"
+    },
+    "/reference/bitcoin-long-term-holder-realized-price": {
+      "md5": "45dfe00d2a2378a250f3cbde00711d9b",
+      "last_checked": "2026-01-14T23:11:41.312180+00:00"
+    },
+    "/reference/bitcoin-short-term-holder-supply": {
+      "md5": "3de98780d598880274ee11c5c0b6d1af",
+      "last_checked": "2026-01-14T23:11:41.989743+00:00"
+    },
+    "/reference/bitcoin-long-term-holder-supply": {
+      "md5": "53c235d5fd782e6e16f6f05d07d6468f",
+      "last_checked": "2026-01-14T23:11:42.672248+00:00"
+    },
+    "/reference/bitcoin-rhodl-ratio": {
+      "md5": "264f44645481aa6dec79560c17b11d4a",
+      "last_checked": "2026-01-14T23:11:43.297827+00:00"
+    },
+    "/reference/bitcoin-reserve-risk": {
+      "md5": "cbf9616a14affd93c37e303a7cf5f829",
+      "last_checked": "2026-01-14T23:11:44.046354+00:00"
+    },
+    "/reference/bitcoin-active-addresses": {
+      "md5": "4b1f6b8da80e55ae5632a5605fbdffa7",
+      "last_checked": "2026-01-14T23:11:44.701765+00:00"
+    },
+    "/reference/bitcoin-new-addresses": {
+      "md5": "4b87432830a03a4f7c45490a130dd452",
+      "last_checked": "2026-01-14T23:11:45.337107+00:00"
+    },
+    "/reference/bitcoin-net-unrealized-profitloss-nupl": {
+      "md5": "ecadb7102b95605561e0d2244f052dfa",
+      "last_checked": "2026-01-14T23:11:45.974554+00:00"
+    },
+    "/reference/btc-correlations-gld-iwm-qqq-spy-tlt": {
+      "md5": "dc33d4ba81a0ad55d274c611b53c4cd9",
+      "last_checked": "2026-01-14T23:11:46.668501+00:00"
+    },
+    "/reference/bitcoin-macro-oscillator-bmo": {
+      "md5": "e378d24f71b077a6c706da7824688848",
+      "last_checked": "2026-01-14T23:11:47.319952+00:00"
+    },
+    "/reference/optionsfutures-oi-ratio": {
+      "md5": "4a9cf22c88fd8cb03964d80e1f2d0c39",
+      "last_checked": "2026-01-14T23:11:48.030682+00:00"
+    },
+    "/reference/bitcoin-vs-global-m2-supply-growth": {
+      "md5": "f6a511f25133b733b536a68337fd3052",
+      "last_checked": "2026-01-14T23:11:48.828736+00:00"
+    },
+    "/reference/bitcoin-vs-us-m2-supply-growth": {
+      "md5": "5b0d6225f406960bd5f73ca1480006fe",
+      "last_checked": "2026-01-14T23:11:49.557555+00:00"
+    },
+    "/reference/bitcoin-dominance": {
+      "md5": "885541358580c07b535c9387c5f5062c",
+      "last_checked": "2026-01-14T23:11:50.200930+00:00"
+    },
+    "/reference/exchanges-assets-transparency": {
+      "md5": "de291700589c5aceefeffd4ccca8e39a",
+      "last_checked": "2026-01-14T23:11:50.883443+00:00"
+    },
+    "/reference/futures-spot-volume-ratio": {
+      "md5": "405b6e29a2a63419745b37aff5da30a6",
+      "last_checked": "2026-01-14T23:11:51.588157+00:00"
+    },
+    "/reference/economic-data": {
+      "md5": "684db201c78e818b5453bb22f243d206",
+      "last_checked": "2026-01-14T23:11:53.498067+00:00"
+    },
+    "/reference/article-list": {
+      "md5": "482ca7204d13998d7b6f270e7f918125",
+      "last_checked": "2026-01-14T23:11:54.254556+00:00"
+    },
+    "/reference/ws-getting-started": {
+      "md5": "9ae56299341a81be182fd977a0349b00",
+      "last_checked": "2026-01-14T23:11:55.005517+00:00"
+    },
+    "/reference/ws-liquidation-order": {
+      "md5": "3a77769c5bd3638b522786decfe3c433",
+      "last_checked": "2026-01-14T23:11:55.678916+00:00"
+    },
+    "/reference/futures-trade-orders": {
+      "md5": "309f1c4210ee992db6e838abdb3c09af",
+      "last_checked": "2026-01-14T23:11:56.284537+00:00"
+    },
+    "/reference/old-version-30": {
+      "md5": "5aaa4d61a1cee739463d1af2939e7bd9",
+      "last_checked": "2026-01-14T23:11:56.895928+00:00"
+    }
+  }
+}
