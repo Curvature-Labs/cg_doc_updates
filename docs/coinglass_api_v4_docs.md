@@ -1,8 +1,8 @@
 # CoinGlass API V4 Complete Documentation
 
 > Source: https://docs.coinglass.com
-> Generated: 2026-01-14 23:11:57 UTC
-> Total Endpoints: 158
+> Generated: 2026-01-27 23:46:07 UTC
+> Total Endpoints: 159
 
 ---
 
@@ -38,8 +38,8 @@
 - [Top Account Ratio History](#top-account-ratio-history)
 - [Top Position Ratio History](#top-position-ratio-history)
 - [Exchange Taker Buy/Sell Ratio](#exchange-taker-buysell-ratio)
-- [Net Position](#net-position)
-- [Net Position (v2)](#net-position-v2)
+- [Net Long/Short Position](#net-longshort-position)
+- [Net Long/Short Position (v2)](#net-longshort-position-v2)
 - [Pair Liquidation History](#pair-liquidation-history)
 - [Coin Liquidation History](#coin-liquidation-history)
 - [Liquidation Coin List](#liquidation-coin-list)
@@ -124,6 +124,7 @@
 - [Whale Index](#whale-index)
 - [CGDI Index](#cgdi-index)
 - [CDRI Index](#cdri-index)
+- [Average True Range](#average-true-range)
 - [Coinbase Premium Index](#coinbase-premium-index)
 - [Bitfinex Margin Long/Short](#bitfinex-margin-longshort)
 - [Borrow Interest Rate](#borrow-interest-rate)
@@ -429,6 +430,18 @@ CoinGlass API provides a rich set of endpoints that cover a wide range of crypto
 #### 📝 Change Log
 
 Stay up to date with the latest updates, improvements, and changes to the CoinGlass API. We are continuously improving our services to provide better data accuracy, reliability, and developer experience.
+
+<br />
+
+<br />
+
+##### 2026-01-22
+
+**New endpoints：**
+
+[Average True Range](https://docs.coinglass.com/reference/futures-indicators-avg-true-range)
+
+<br />
 
 <br />
 
@@ -4877,7 +4890,7 @@ This endpoint provides the long/short ratio of aggregated taker buy/sell volumes
 ---
 
 
-#### Net Position
+#### Net Long/Short Position
 
 This endpoint provides the historical net position data for futures, including the net_long_change and net_short_change values.
 
@@ -4974,7 +4987,7 @@ This endpoint provides the historical net position data for futures, including t
               "type": "string",
               "default": "1h"
             },
-            "description": "Time interval for data aggregation. Supported values: 1m, 3m, 5m, 15m, 30m, 1h, 4h, 6h, 8h, 12h, 1d, 1w",
+            "description": "Time interval for data aggregation. Supported values: 1m, 3m, 5m, 15m, 30m, 1h, 4h, 6h, 8h, 12h, 1d",
             "required": true
           },
           {
@@ -5022,7 +5035,7 @@ This endpoint provides the historical net position data for futures, including t
 ---
 
 
-#### Net Position (v2)
+#### Net Long/Short Position (v2)
 
 This endpoint provides the historical net position data for futures, including the net_long_change and net_short_change values.
 
@@ -5749,7 +5762,7 @@ This endpoint provides liquidation data for a specific coin across all exchanges
             "name": "symbol",
             "in": "query",
             "required": false,
-            "description": "Trading coin (e.g., BTC).  Retrieve supported coins via the 'supported-coins' API.",
+            "description": "Trading coin (e.g., BTC).  Retrieve supported coins via the 'supported-coins' API. When symbol = '', return total liquidations across all cryptocurrencies.",
             "schema": {
               "type": "string",
               "default": "BTC"
@@ -12117,7 +12130,7 @@ This endpoint provides historical footprint chart data for spot markets, includi
               "type": "string",
               "default": "1h"
             },
-            "description": "Time interval for data aggregation. Supported values: 1m, 3m, 5m, 15m, 30m, 1h, 4h, 6h, 8h, 12h, 1d, 1w",
+            "description": "Time interval for data aggregation. Supported values: 1m, 3m, 5m, 15m, 30m, 1h, 4h, 6h, 8h, 12h, 1d",
             "required": true
           },
           {
@@ -17880,6 +17893,162 @@ This endpoint provides historical CDRI (CoinGlass Derivatives Risk Index) data.
           }
         },
         "parameters": []
+      }
+    }
+  },
+  "x-readme": {
+    "headers": [],
+    "explorer-enabled": true,
+    "proxy-enabled": true
+  },
+  "x-readme-fauxas": true
+}
+```
+
+
+---
+
+
+#### Average True Range
+
+This endpoint provides Average True Range (ATR) for trading pairs.
+
+***Cache / Update Frequency:*** Real time for all the API plans..
+
+***This endpoint is available on the following*** [API plans](https://www.coinglass.com/pricing)：
+
+| Plans     | Hobbyist | Startup | Standard | Professional | Enterprise |
+| :-------- | :------- | :------ | :------- | :----------- | :--------- |
+| Available | ❌        | ✅       | ✅        | ✅            | ✅          |
+
+<br />
+
+**Response Data**
+
+```json
+{
+  "code": "0",
+  "data": [
+    {
+      "time": 1765522800000,
+      "avg_true_range_value": 830.736
+    },
+    {
+      "time": 1765526400000,
+      "avg_true_range_value": 799.548
+    },
+    {
+      "time": 1765530000000,
+      "avg_true_range_value": 775.838
+    }
+}
+
+```
+
+##### OpenAPI definition
+
+```json
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "coinglass",
+    "version": "3.0"
+  },
+  "servers": [
+    {
+      "url": "https://open-api-v4.coinglass.com"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "sec0": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "CG-API-KEY"
+      }
+    }
+  },
+  "security": [
+    {
+      "sec0": []
+    }
+  ],
+  "paths": {
+    "/api/futures/indicators/avg-true-range": {
+      "get": {
+        "description": "",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "exchange",
+            "schema": {
+              "type": "string",
+              "default": "Binance"
+            },
+            "description": "Futures exchange names (e.g., Binance, OKX) .Retrieve supported exchanges via the 'support-exchange-pair' API.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "symbol",
+            "schema": {
+              "type": "string",
+              "default": "BTCUSDT"
+            },
+            "description": "Trading pair (e.g., BTCUSDT). Retrieve supported pairs via the 'support-exchange-pair' API.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "interval",
+            "schema": {
+              "type": "string",
+              "default": "1h"
+            },
+            "description": "Time interval for data aggregation. Supported values: 1m, 3m, 5m, 15m, 30m, 1h, 4h, 6h, 8h, 12h, 1d, 1w",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Number of results per request. Default: 1000 Max:1000"
+          },
+          {
+            "in": "query",
+            "name": "start_time",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Start timestamp in milliseconds (e.g., 1641522717000)."
+          },
+          {
+            "in": "query",
+            "name": "end_time",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "End timestamp in milliseconds (e.g., 1641522717000)."
+          },
+          {
+            "in": "query",
+            "name": "window",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Window size — defines the number of data points used for indicator calculation (e.g., 14 for ATR)."
+          }
+        ],
+        "operationId": "get_api-futures-indicators-avg-true-range"
       }
     }
   },

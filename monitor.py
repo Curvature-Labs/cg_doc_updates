@@ -257,6 +257,39 @@ def compare_content_hashes(old_hashes: dict, new_hashes: dict) -> list[str]:
     return sorted(changed)
 
 
+def send_heartbeat_notification(endpoint_count: int, config: dict):
+    """发送心跳通知（无变化时）"""
+    webhook_url = config['discord_webhook']
+
+    embed = {
+        "title": "💚 Doc Monitor Heartbeat",
+        "color": 3066993,  # 绿色
+        "description": f"检查完成，无变化 | 端点数: {endpoint_count}",
+        "footer": {"text": "CoinGlass Doc Monitor"},
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+    payload = json.dumps({"embeds": [embed]}).encode('utf-8')
+
+    try:
+        req = Request(
+            webhook_url,
+            data=payload,
+            headers={
+                'Content-Type': 'application/json',
+                'User-Agent': 'CoinGlass-Doc-Monitor/1.0'
+            },
+            method='POST'
+        )
+        with urlopen(req, timeout=30) as response:
+            if response.status in [200, 204]:
+                logger.info("Heartbeat notification sent")
+            else:
+                logger.error(f"Heartbeat notification failed: {response.status}")
+    except URLError as e:
+        logger.error(f"Failed to send heartbeat notification: {e}")
+
+
 def send_discord_notification(changes: dict, config: dict):
     """发送 Discord Embedded Message 通知"""
     webhook_url = config['discord_webhook']
@@ -578,6 +611,8 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
             logger.info("Baseline updated")
     else:
         logger.info("No changes detected")
+        if not dry_run:
+            send_heartbeat_notification(len(current_hashes), config)
 
     # 保存检查记录
     last_check = {

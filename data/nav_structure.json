@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-01-14T23:11:56.997609+00:00",
+  "last_updated": "2026-01-27T23:46:07.254786+00:00",
   "urls": [
     "/reference/getting-started-with-your-api",
     "/reference/authentication",
@@ -117,6 +117,7 @@
     "/reference/whale-index",
     "/reference/cgdi-index",
     "/reference/cdri-index",
+    "/reference/futures-indicators-avg-true-range",
     "/reference/coinbase-premium-index",
     "/reference/bitfinex-margin-long-short",
     "/reference/borrow-interest-rate",

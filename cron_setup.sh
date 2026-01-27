@@ -7,7 +7,8 @@ MONITOR_SCRIPT="$SCRIPT_DIR/monitor.py"
 LOG_FILE="$SCRIPT_DIR/logs/cron.log"
 
 # Cron job entry - runs daily at 8:00 AM UTC
-CRON_ENTRY="0 8 * * * /usr/bin/python3 $MONITOR_SCRIPT --check >> $LOG_FILE 2>&1"
+PYTHON_BIN="$SCRIPT_DIR/.venv/bin/python3"
+CRON_ENTRY="0 8 * * * $PYTHON_BIN $MONITOR_SCRIPT --check >> $LOG_FILE 2>&1"
 
 # Check if cron job already exists
 if crontab -l 2>/dev/null | grep -q "monitor.py"; then
