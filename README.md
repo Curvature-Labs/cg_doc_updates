@@ -123,6 +123,17 @@ python3 monitor.py --check
 
 ### Systemd 常驻运行
 
+交互式菜单：
+
+```bash
+chmod +x systemd_setup.sh
+./systemd_setup.sh
+```
+
+菜单会显示当前服务状态，并提供安装、启动、停止、重启、查看日志、开机启动和卸载等选项。
+
+也可以直接用命令安装：
+
 ```bash
 chmod +x systemd_setup.sh
 ./systemd_setup.sh install
@@ -137,6 +148,7 @@ chmod +x systemd_setup.sh
 ```bash
 ./systemd_setup.sh status
 ./systemd_setup.sh logs
+./systemd_setup.sh file-logs
 tail -f logs/monitor.log
 ```
 
