@@ -11,11 +11,13 @@ import re
 import subprocess
 import sys
 import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 from urllib.request import urlopen, Request
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 # 配置
 BASE_DIR = Path(__file__).parent
@@ -28,6 +30,14 @@ NAV_STRUCTURE_FILE = DATA_DIR / "nav_structure.json"
 CONTENT_HASHES_FILE = DATA_DIR / "content_hashes.json"
 LAST_CHECK_FILE = DATA_DIR / "last_check.json"
 FULL_DOCS_FILE = DOCS_DIR / "coinglass_api_v4_docs.md"
+LLMS_SNAPSHOT_FILE = DATA_DIR / "llms.txt"
+DEFAULT_USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/125.0 Safari/537.36"
+)
+
+for directory in (DATA_DIR, DOCS_DIR, LOGS_DIR):
+    directory.mkdir(parents=True, exist_ok=True)
 
 # 设置日志
 logging.basicConfig(
@@ -43,8 +53,40 @@ logger = logging.getLogger(__name__)
 
 def load_config() -> dict:
     """加载配置文件"""
+    if not CONFIG_FILE.exists():
+        logger.error(
+            "Missing config.json. Copy config.json.example to config.json "
+            "and set discord_webhook."
+        )
+        sys.exit(1)
+
     with open(CONFIG_FILE, 'r') as f:
-        return json.load(f)
+        config = json.load(f)
+
+    required_keys = ["discord_webhook", "base_url"]
+    missing_keys = [key for key in required_keys if not config.get(key)]
+    if missing_keys:
+        logger.error(f"Missing required config keys: {', '.join(missing_keys)}")
+        sys.exit(1)
+
+    config.setdefault("check_interval_hours", 24)
+    config.setdefault("notify_on", ["new_endpoint", "removed_endpoint", "content_change"])
+    config.setdefault("llms_path", "/llms.txt")
+    config.setdefault("min_endpoint_count", 100)
+    config.setdefault("min_endpoint_ratio", 0.6)
+    config.setdefault("max_endpoint_growth_ratio", 1.6)
+    config.setdefault("max_structure_change_ratio", 0.5)
+    config.setdefault("max_content_failure_count", 0)
+    config.setdefault("max_content_failure_ratio", 0.0)
+    config.setdefault("max_workers", 8)
+    config.setdefault("attach_full_docs_on_change", True)
+    config.setdefault("max_attachment_bytes", 10 * 1024 * 1024)
+    config.setdefault("request_timeout_seconds", 30)
+    config.setdefault("request_retries", 3)
+    config.setdefault("request_retry_delay_seconds", 2)
+    config.setdefault("request_backoff_factor", 2)
+
+    return config
 
 
 def load_json(filepath: Path) -> Optional[dict]:
@@ -57,34 +99,152 @@ def load_json(filepath: Path) -> Optional[dict]:
 
 def save_json(filepath: Path, data: dict):
     """保存 JSON 文件"""
-    with open(filepath, 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+    write_text_atomic(filepath, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
-def fetch_url(url: str, timeout: int = 30) -> Optional[str]:
+def write_text_atomic(filepath: Path, content: str):
+    """原子写入文本文件，避免进程中断留下半截文件"""
+    filepath.parent.mkdir(parents=True, exist_ok=True)
+    temp_file = filepath.with_name(f".{filepath.name}.{uuid.uuid4().hex}.tmp")
+    with open(temp_file, 'w', encoding='utf-8') as f:
+        f.write(content)
+    temp_file.replace(filepath)
+
+
+def dated_full_docs_file(generated_at: Optional[datetime] = None) -> Path:
+    """生成日期开头的完整文档归档文件名，用于 Discord 附件留档"""
+    generated_at = generated_at or datetime.now(timezone.utc)
+    timestamp = generated_at.strftime("%Y-%m-%d_%H%M%S_UTC")
+    return DOCS_DIR / f"{timestamp}_coinglass_api_v4_docs.md"
+
+
+def fetch_url(
+    url: str,
+    timeout: int = 30,
+    accept: str = "text/html,text/plain,*/*",
+    retries: Optional[int] = None,
+    retry_delay: Optional[float] = None,
+    backoff_factor: Optional[float] = None,
+) -> Optional[str]:
     """获取 URL 内容"""
-    try:
-        req = Request(url, headers={'User-Agent': 'CoinGlass-Doc-Monitor/1.0'})
-        with urlopen(req, timeout=timeout) as response:
-            return response.read().decode('utf-8')
-    except URLError as e:
-        logger.error(f"Failed to fetch {url}: {e}")
+    config = load_config()
+    timeout = int(config.get("request_timeout_seconds", timeout))
+    retries = int(config.get("request_retries", 3) if retries is None else retries)
+    retry_delay = float(config.get("request_retry_delay_seconds", 2) if retry_delay is None else retry_delay)
+    backoff_factor = float(config.get("request_backoff_factor", 2) if backoff_factor is None else backoff_factor)
+    transient_statuses = {408, 425, 429, 500, 502, 503, 504}
+    attempts = max(1, retries + 1)
+    last_error = None
+
+    for attempt in range(1, attempts + 1):
+        try:
+            req = Request(
+                url,
+                headers={
+                    'User-Agent': DEFAULT_USER_AGENT,
+                    'Accept': accept,
+                    'Accept-Language': 'en-US,en;q=0.9'
+                }
+            )
+            with urlopen(req, timeout=timeout) as response:
+                return response.read().decode('utf-8')
+        except HTTPError as e:
+            last_error = e
+            should_retry = e.code in transient_statuses and attempt < attempts
+            if not should_retry:
+                logger.error(f"Failed to fetch {url}: HTTP {e.code} {e.reason}")
+                return None
+
+            retry_after = e.headers.get("Retry-After")
+            delay = float(retry_after) if retry_after and retry_after.isdigit() else retry_delay
+            logger.warning(f"Fetch failed for {url}: HTTP {e.code}; retrying in {delay:g}s ({attempt}/{retries})")
+            time.sleep(delay)
+            retry_delay *= backoff_factor
+        except (URLError, TimeoutError) as e:
+            last_error = e
+            if attempt >= attempts:
+                break
+            logger.warning(f"Fetch failed for {url}: {e}; retrying in {retry_delay:g}s ({attempt}/{retries})")
+            time.sleep(retry_delay)
+            retry_delay *= backoff_factor
+
+    logger.error(f"Failed to fetch {url} after {attempts} attempts: {last_error}")
+    return None
+
+
+def normalize_reference_href(href: str, base_url: str = "") -> Optional[str]:
+    """标准化 reference URL，统一去掉域名、查询参数、fragment 和 .md 后缀"""
+    if not href:
         return None
+
+    href = href.strip()
+    if base_url and href.startswith(base_url):
+        href = href[len(base_url):]
+
+    href = href.split('#', 1)[0].split('?', 1)[0].rstrip('.,;:')
+
+    if href.endswith('.md'):
+        href = href[:-3]
+
+    if href.startswith('/reference/') and href != '/reference':
+        return href
+
+    return None
+
+
+def fetch_nav_urls_llms(save_snapshot: bool = True) -> list[str]:
+    """从 ReadMe 生成的 llms.txt 获取完整 reference Markdown 链接"""
+    config = load_config()
+    base_url = config['base_url'].rstrip('/')
+    llms_path = config.get('llms_path', '/llms.txt')
+    llms_url = f"{base_url}{llms_path}"
+
+    logger.info(f"Fetching navigation URLs from llms.txt: {llms_url}")
+    content = fetch_url(llms_url, accept="text/plain,*/*")
+    if not content:
+        return []
+
+    patterns = [
+        rf'{re.escape(base_url)}(/reference/[^)\s]+?\.md)',
+        r'https?://[^)\s]+(/reference/[^)\s]+?\.md)',
+        r'(?<!\w)(/reference/[^)\s]+?\.md)'
+    ]
+
+    urls = []
+    for pattern in patterns:
+        for match in re.findall(pattern, content):
+            href = normalize_reference_href(match, base_url)
+            if href and href not in urls:
+                urls.append(href)
+
+    logger.info(f"llms.txt method found {len(urls)} URLs")
+    if save_snapshot and urls:
+        write_text_atomic(LLMS_SNAPSHOT_FILE, content)
+
+    return urls
 
 
 def fetch_nav_urls_html() -> list[str]:
     """从静态 HTML 获取导航 URL（快速但可能不完整）"""
     config = load_config()
-    base_url = config['base_url']
-    html = fetch_url(f"{base_url}/reference/getting-started-with-your-api")
+    base_url = config['base_url'].rstrip('/')
+    html = fetch_url(f"{base_url}/reference")
 
     if not html:
         return []
 
-    pattern = r'href="(/reference/[^"]+)"'
-    matches = re.findall(pattern, html)
-    urls = list(dict.fromkeys(matches))
-    urls = [u for u in urls if u != '/reference']
+    patterns = [
+        r'href="(/reference/[^"#?]+)',
+        r'"(/reference/[^"#?]+)"'
+    ]
+
+    urls = []
+    for pattern in patterns:
+        for match in re.findall(pattern, html):
+            href = normalize_reference_href(match, base_url)
+            if href and href not in urls:
+                urls.append(href)
+
     return urls
 
 
@@ -177,15 +337,23 @@ def fetch_nav_urls_browser() -> list[str]:
         return []
 
 
-def fetch_nav_urls(max_retries: int = 3) -> list[str]:
+def fetch_nav_urls(max_retries: int = 3, save_llms_snapshot: bool = True) -> list[str]:
     """
     获取所有导航 URL
 
     策略：
-    1. 使用 HTML 方式，带重试机制
-    2. 如果 HTML 方式完全失败，自动回退到 agent-browser
+    1. 优先使用 llms.txt，一次请求即可拿到完整 Markdown reference 列表
+    2. llms.txt 失败时，使用 HTML 方式，带重试机制
+    3. 如果 HTML 方式完全失败，自动回退到 agent-browser
     """
-    # 方法1: 静态 HTML（带重试）
+    # 方法1: llms.txt
+    llms_urls = fetch_nav_urls_llms(save_snapshot=save_llms_snapshot)
+    if llms_urls:
+        return llms_urls
+
+    logger.warning("llms.txt method failed, falling back to HTML...")
+
+    # 方法2: 静态 HTML（带重试）
     for attempt in range(max_retries):
         logger.info(f"Fetching navigation URLs from HTML (attempt {attempt + 1}/{max_retries})...")
         html_urls = fetch_nav_urls_html()
@@ -198,7 +366,7 @@ def fetch_nav_urls(max_retries: int = 3) -> list[str]:
             logger.warning(f"HTML method failed, retrying in 5 seconds...")
             time.sleep(5)
 
-    # 方法2: agent-browser 回退（当 HTML 完全失败时）
+    # 方法3: agent-browser 回退（当 HTML 完全失败时）
     logger.warning("HTML method failed after all retries, falling back to agent-browser...")
     browser_urls = fetch_nav_urls_browser()
 
@@ -213,8 +381,9 @@ def fetch_nav_urls(max_retries: int = 3) -> list[str]:
 def fetch_content_md5(href: str) -> Optional[tuple[str, str]]:
     """获取端点内容的 MD5 哈希和内容"""
     config = load_config()
-    url = f"{config['base_url']}{href}.md"
-    content = fetch_url(url)
+    base_url = config['base_url'].rstrip('/')
+    url = f"{base_url}{href}.md"
+    content = fetch_url(url, accept="text/markdown,text/plain,*/*")
 
     if not content:
         return None
@@ -229,6 +398,50 @@ def fetch_content_md5(href: str) -> Optional[tuple[str, str]]:
 
     md5 = hashlib.md5(content.encode('utf-8')).hexdigest()
     return md5, content
+
+
+def fetch_all_content_hashes(current_urls: list[str], config: dict) -> tuple[dict, dict, list[str]]:
+    """并发获取所有端点内容哈希和内容缓存"""
+    current_hashes = {}
+    content_cache = {}
+    failed_urls = []
+    max_workers = max(1, int(config.get("max_workers", 8)))
+
+    def fetch_one(href: str):
+        result = fetch_content_md5(href)
+        return href, result
+
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        future_to_href = {executor.submit(fetch_one, href): href for href in current_urls}
+
+        for i, future in enumerate(as_completed(future_to_href), start=1):
+            href = future_to_href[future]
+            try:
+                result = future.result()
+            except Exception as e:
+                logger.error(f"Failed to process {href}: {e}")
+                result = (href, None)
+
+            href, content_result = result
+            if content_result:
+                md5, content = content_result
+                current_hashes[href] = {
+                    "md5": md5,
+                    "last_checked": datetime.now(timezone.utc).isoformat()
+                }
+                content_cache[href] = {
+                    "md5": md5,
+                    "content": content
+                }
+            else:
+                failed_urls.append(href)
+
+            if i % 20 == 0 or i == len(current_urls):
+                logger.info(f"Progress: {i}/{len(current_urls)}")
+
+    ordered_hashes = {href: current_hashes[href] for href in current_urls if href in current_hashes}
+    ordered_content = {href: content_cache[href] for href in current_urls if href in content_cache}
+    return ordered_hashes, ordered_content, failed_urls
 
 
 def compare_nav_structure(old_urls: list[str], new_urls: list[str]) -> dict:
@@ -255,6 +468,116 @@ def compare_content_hashes(old_hashes: dict, new_hashes: dict) -> list[str]:
                 changed.append(href)
 
     return sorted(changed)
+
+
+def low_endpoint_count_reason(current_count: int, old_nav: Optional[dict], config: dict) -> Optional[str]:
+    """判断本次抓取数量是否异常偏低，避免误更新基准数据"""
+    min_count = int(config.get("min_endpoint_count", 100))
+    min_ratio = float(config.get("min_endpoint_ratio", 0.6))
+    max_growth_ratio = float(config.get("max_endpoint_growth_ratio", 1.6))
+    old_count = len(old_nav.get('urls', [])) if old_nav else 0
+
+    if current_count < min_count:
+        return f"valid endpoint count {current_count} is below min_endpoint_count {min_count}"
+
+    if old_count and current_count < old_count * min_ratio:
+        return (
+            f"valid endpoint count {current_count} is below "
+            f"{min_ratio:.0%} of previous baseline {old_count}"
+        )
+
+    if old_count and current_count > old_count * max_growth_ratio:
+        return (
+            f"valid endpoint count {current_count} is above "
+            f"{max_growth_ratio:.0%} of previous baseline {old_count}"
+        )
+
+    return None
+
+
+def structure_change_reason(old_urls: list[str], new_urls: list[str], config: dict) -> Optional[str]:
+    """判断新增/删除总量是否异常偏大，避免站点索引异常污染基准"""
+    if not old_urls:
+        return None
+
+    changes = compare_nav_structure(old_urls, new_urls)
+    change_count = len(changes["added"]) + len(changes["removed"])
+    change_ratio = change_count / len(old_urls)
+    max_ratio = float(config.get("max_structure_change_ratio", 0.5))
+
+    if change_ratio > max_ratio:
+        return (
+            f"structure change count {change_count} exceeds "
+            f"{max_ratio:.0%} of previous baseline {len(old_urls)} "
+            f"(added={len(changes['added'])}, removed={len(changes['removed'])})"
+        )
+
+    return None
+
+
+def content_failure_reason(failed_urls: list[str], total_urls: int, config: dict) -> Optional[str]:
+    """判断内容抓取失败数量是否超过安全阈值"""
+    if not failed_urls:
+        return None
+
+    max_failures = int(config.get("max_content_failure_count", 0))
+    max_ratio = float(config.get("max_content_failure_ratio", 0.0))
+    failure_ratio = len(failed_urls) / total_urls if total_urls else 1
+
+    if len(failed_urls) > max_failures or failure_ratio > max_ratio:
+        return (
+            f"content fetch failures {len(failed_urls)}/{total_urls} exceed limits "
+            f"(max_count={max_failures}, max_ratio={max_ratio:.0%})"
+        )
+
+    return None
+
+
+def send_alert_notification(title: str, description: str, fields: list[dict], config: dict) -> bool:
+    """发送监控异常告警，不更新基准时使用"""
+    webhook_url = config['discord_webhook']
+    embed = {
+        "title": title,
+        "color": 15158332,
+        "description": description,
+        "fields": fields,
+        "footer": {"text": "CoinGlass Doc Monitor"},
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+    try:
+        status = post_discord_payload(webhook_url, {"embeds": [embed]})
+        if status in [200, 204]:
+            logger.info("Discord alert sent successfully")
+            return True
+        logger.error(f"Discord alert failed: {status}")
+    except URLError as e:
+        logger.error(f"Failed to send Discord alert: {e}")
+
+    return False
+
+
+def abort_check(reason: str, config: dict, dry_run: bool, fields: Optional[list[dict]] = None):
+    """中止检查并按需发送 Discord 告警"""
+    logger.error(f"Aborting check: {reason}")
+    logger.error("Baseline data was not updated")
+
+    if dry_run:
+        logger.info("Dry run: not sending Discord alert")
+        return
+
+    alert_fields = fields or []
+    alert_fields.append({
+        "name": "保护动作",
+        "value": "已中止本次检查，未更新 data/ 或完整文档基准。",
+        "inline": False
+    })
+    send_alert_notification(
+        "🚨 CoinGlass Doc Monitor 异常",
+        reason,
+        alert_fields,
+        config
+    )
 
 
 def send_heartbeat_notification(endpoint_count: int, config: dict):
@@ -284,19 +607,84 @@ def send_heartbeat_notification(endpoint_count: int, config: dict):
         with urlopen(req, timeout=30) as response:
             if response.status in [200, 204]:
                 logger.info("Heartbeat notification sent")
+                return True
             else:
                 logger.error(f"Heartbeat notification failed: {response.status}")
     except URLError as e:
         logger.error(f"Failed to send heartbeat notification: {e}")
 
+    return False
 
-def send_discord_notification(changes: dict, config: dict):
+
+def post_discord_payload(webhook_url: str, payload: dict, attachment_path: Optional[Path] = None):
+    """发送 Discord webhook，按需使用 multipart/form-data 上传附件"""
+    if attachment_path is None:
+        data = json.dumps(payload).encode('utf-8')
+        req = Request(
+            webhook_url,
+            data=data,
+            headers={
+                'Content-Type': 'application/json',
+                'User-Agent': 'CoinGlass-Doc-Monitor/1.0'
+            },
+            method='POST'
+        )
+        with urlopen(req, timeout=30) as response:
+            return response.status
+
+    boundary = f"----CoinGlassDocMonitor{uuid.uuid4().hex}"
+    payload_json = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+    filename = attachment_path.name
+    file_bytes = attachment_path.read_bytes()
+
+    parts = [
+        f"--{boundary}\r\n".encode('utf-8'),
+        b'Content-Disposition: form-data; name="payload_json"\r\n',
+        b"Content-Type: application/json\r\n\r\n",
+        payload_json,
+        b"\r\n",
+        f"--{boundary}\r\n".encode('utf-8'),
+        f'Content-Disposition: form-data; name="files[0]"; filename="{filename}"\r\n'.encode('utf-8'),
+        b"Content-Type: text/markdown\r\n\r\n",
+        file_bytes,
+        b"\r\n",
+        f"--{boundary}--\r\n".encode('utf-8')
+    ]
+
+    req = Request(
+        webhook_url,
+        data=b''.join(parts),
+        headers={
+            'Content-Type': f'multipart/form-data; boundary={boundary}',
+            'User-Agent': 'CoinGlass-Doc-Monitor/1.0'
+        },
+        method='POST'
+    )
+    with urlopen(req, timeout=60) as response:
+        return response.status
+
+
+def send_discord_notification(changes: dict, config: dict, attachment_path: Optional[Path] = None):
     """发送 Discord Embedded Message 通知"""
     webhook_url = config['discord_webhook']
 
     added = changes.get('added', [])
     removed = changes.get('removed', [])
     content_changed = changes.get('content_changed', [])
+    attachment_to_send = None
+
+    if config.get("attach_full_docs_on_change", True) and attachment_path:
+        attachment_path = Path(attachment_path)
+        max_attachment_bytes = int(config.get("max_attachment_bytes", 10 * 1024 * 1024))
+        if not attachment_path.exists():
+            logger.warning(f"Attachment not found: {attachment_path}")
+        elif attachment_path.stat().st_size > max_attachment_bytes:
+            logger.warning(
+                f"Attachment skipped: {attachment_path} is "
+                f"{attachment_path.stat().st_size} bytes, limit is {max_attachment_bytes}"
+            )
+        else:
+            attachment_to_send = attachment_path
 
     # 构建 embed
     fields = []
@@ -342,6 +730,13 @@ def send_discord_notification(changes: dict, config: dict):
             "inline": False
         })
 
+    if attachment_to_send:
+        fields.append({
+            "name": "📎 完整文档",
+            "value": f"`{attachment_to_send.name}`",
+            "inline": False
+        })
+
     embed = {
         "title": "🔔 CoinGlass API 文档更新",
         "color": 5814783,  # 蓝色
@@ -350,25 +745,28 @@ def send_discord_notification(changes: dict, config: dict):
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
 
-    payload = json.dumps({"embeds": [embed]}).encode('utf-8')
+    payload = {"embeds": [embed]}
+    if attachment_to_send:
+        payload["attachments"] = [{
+            "id": 0,
+            "filename": attachment_to_send.name,
+            "description": "Latest CoinGlass API V4 complete documentation"
+        }]
 
     try:
-        req = Request(
-            webhook_url,
-            data=payload,
-            headers={
-                'Content-Type': 'application/json',
-                'User-Agent': 'CoinGlass-Doc-Monitor/1.0'
-            },
-            method='POST'
-        )
-        with urlopen(req, timeout=30) as response:
-            if response.status in [200, 204]:
-                logger.info("Discord notification sent successfully")
+        status = post_discord_payload(webhook_url, payload, attachment_to_send)
+        if status in [200, 204]:
+            if attachment_to_send:
+                logger.info("Discord notification sent successfully with attachment")
             else:
-                logger.error(f"Discord notification failed: {response.status}")
+                logger.info("Discord notification sent successfully")
+            return True
+        else:
+            logger.error(f"Discord notification failed: {status}")
     except URLError as e:
         logger.error(f"Failed to send Discord notification: {e}")
+
+    return False
 
 
 def extract_title(content: str) -> str:
@@ -418,6 +816,11 @@ def adjust_heading_level(content: str, base_level: int = 4) -> str:
     return '\n'.join(result)
 
 
+def strip_trailing_whitespace(content: str) -> str:
+    """清理生成文档里的行尾空格，避免上游示例污染仓库 diff"""
+    return '\n'.join(line.rstrip() for line in content.split('\n'))
+
+
 def generate_full_docs(nav_structure: dict, content_cache: dict) -> str:
     """生成完整文档（带目录和标题层级调整）"""
     # 提取所有端点的标题用于生成目录
@@ -453,7 +856,8 @@ def generate_full_docs(nav_structure: dict, content_cache: dict) -> str:
 
     # 添加每个端点的内容（调整标题层级）
     for ep in endpoints:
-        adjusted_content = adjust_heading_level(ep['content'], base_level=4)
+        clean_content = strip_trailing_whitespace(ep['content'])
+        adjusted_content = adjust_heading_level(clean_content, base_level=4)
         lines.append(adjusted_content)
         lines.append("\n\n---\n\n")
 
@@ -476,48 +880,97 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
         send_discord_notification(test_changes, config)
         return
 
-    # 获取当前导航结构（自动重试，失败时回退到 browser）
+    # 获取当前导航结构（优先 llms.txt，失败时回退到 HTML/browser）
     logger.info("Fetching current navigation structure...")
-    current_urls = fetch_nav_urls()
+    current_urls = fetch_nav_urls(save_llms_snapshot=not dry_run)
 
     if not current_urls:
-        logger.error("Failed to fetch navigation URLs")
+        abort_check(
+            "Failed to fetch navigation URLs from llms.txt, HTML, and browser fallbacks.",
+            config,
+            dry_run,
+            fields=[{"name": "base_url", "value": config["base_url"], "inline": False}]
+        )
         return
 
     logger.info(f"Found {len(current_urls)} URLs")
 
-    # 过滤重定向页面，获取内容哈希
-    logger.info("Fetching content hashes...")
-    current_hashes = {}
-    content_cache = {}
+    # 加载历史数据，先做结构级保护，避免异常索引导致后续误更新。
+    old_nav = load_json(NAV_STRUCTURE_FILE)
+    old_hashes = load_json(CONTENT_HASHES_FILE)
+    old_urls = old_nav.get('urls', []) if old_nav else []
+    comparison_nav = None if force_init else old_nav
 
-    for i, href in enumerate(current_urls):
-        result = fetch_content_md5(href)
-        if result:
-            md5, content = result
-            current_hashes[href] = {
-                "md5": md5,
-                "last_checked": datetime.now(timezone.utc).isoformat()
-            }
-            content_cache[href] = {
-                "md5": md5,
-                "content": content
-            }
+    count_reason = low_endpoint_count_reason(len(current_urls), comparison_nav, config)
+    if count_reason:
+        abort_check(
+            count_reason,
+            config,
+            dry_run,
+            fields=[
+                {"name": "previous_count", "value": str(len(old_urls)), "inline": True},
+                {"name": "current_count", "value": str(len(current_urls)), "inline": True}
+            ]
+        )
+        return
 
-        if (i + 1) % 20 == 0:
-            logger.info(f"Progress: {i + 1}/{len(current_urls)}")
+    structure_reason = None if force_init else structure_change_reason(old_urls, current_urls, config)
+    if structure_reason:
+        structure_changes = compare_nav_structure(old_urls, current_urls)
+        abort_check(
+            structure_reason,
+            config,
+            dry_run,
+            fields=[
+                {"name": "previous_count", "value": str(len(old_urls)), "inline": True},
+                {"name": "current_count", "value": str(len(current_urls)), "inline": True},
+                {"name": "added_sample", "value": "\n".join(structure_changes["added"][:10]) or "none", "inline": False},
+                {"name": "removed_sample", "value": "\n".join(structure_changes["removed"][:10]) or "none", "inline": False}
+            ]
+        )
+        return
 
-        time.sleep(0.1)  # 避免请求过快
+    # 并发获取内容哈希
+    logger.info(f"Fetching content hashes with {config.get('max_workers', 8)} workers...")
+    current_hashes, content_cache, failed_urls = fetch_all_content_hashes(current_urls, config)
 
     logger.info(f"Got {len(current_hashes)} valid endpoints")
 
-    # 加载历史数据
-    old_nav = load_json(NAV_STRUCTURE_FILE)
-    old_hashes = load_json(CONTENT_HASHES_FILE)
+    failure_reason = content_failure_reason(failed_urls, len(current_urls), config)
+    if failure_reason:
+        abort_check(
+            failure_reason,
+            config,
+            dry_run,
+            fields=[
+                {"name": "failed_sample", "value": "\n".join(failed_urls[:10]) or "none", "inline": False},
+                {"name": "valid_count", "value": str(len(current_hashes)), "inline": True},
+                {"name": "expected_count", "value": str(len(current_urls)), "inline": True}
+            ]
+        )
+        return
+
+    valid_count_reason = low_endpoint_count_reason(len(current_hashes), comparison_nav, config)
+    if valid_count_reason:
+        abort_check(
+            valid_count_reason,
+            config,
+            dry_run,
+            fields=[
+                {"name": "previous_count", "value": str(len(old_urls)), "inline": True},
+                {"name": "valid_count", "value": str(len(current_hashes)), "inline": True},
+                {"name": "nav_count", "value": str(len(current_urls)), "inline": True}
+            ]
+        )
+        return
 
     # 如果是首次运行或强制初始化
     if force_init or old_nav is None or old_hashes is None:
         logger.info("Initializing baseline data...")
+
+        if dry_run:
+            logger.info(f"Dry run: would initialize baseline with {len(current_hashes)} endpoints")
+            return
 
         # 保存导航结构
         nav_data = {
@@ -535,8 +988,7 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
 
         # 生成完整文档
         full_docs = generate_full_docs(nav_data, content_cache)
-        with open(FULL_DOCS_FILE, 'w', encoding='utf-8') as f:
-            f.write(full_docs)
+        write_text_atomic(FULL_DOCS_FILE, full_docs)
 
         logger.info("Baseline initialized successfully")
 
@@ -587,26 +1039,31 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
         logger.info(f"Changes detected: +{len(changes['added'])} -{len(changes['removed'])} ~{len(changes['content_changed'])}")
 
         if not dry_run:
-            # 发送通知
-            send_discord_notification(changes, config)
-
-            # 更新基准数据
+            generated_at = datetime.now(timezone.utc)
+            dated_docs_file = dated_full_docs_file(generated_at)
             nav_data = {
-                "last_updated": datetime.now(timezone.utc).isoformat(),
+                "last_updated": generated_at.isoformat(),
                 "urls": list(current_hashes.keys())
             }
-            save_json(NAV_STRUCTURE_FILE, nav_data)
-
             hashes_data = {
-                "last_updated": datetime.now(timezone.utc).isoformat(),
+                "last_updated": generated_at.isoformat(),
                 "hashes": current_hashes
             }
-            save_json(CONTENT_HASHES_FILE, hashes_data)
 
-            # 更新完整文档
+            # 先生成最新版完整文档，并写一份日期开头的归档附件。
             full_docs = generate_full_docs(nav_data, content_cache)
-            with open(FULL_DOCS_FILE, 'w', encoding='utf-8') as f:
-                f.write(full_docs)
+            write_text_atomic(FULL_DOCS_FILE, full_docs)
+            write_text_atomic(dated_docs_file, full_docs)
+
+            # 发送通知
+            notification_sent = send_discord_notification(changes, config, attachment_path=dated_docs_file)
+            if not notification_sent:
+                logger.error("Change notification failed; baseline data was not updated")
+                return
+
+            # 更新基准数据
+            save_json(NAV_STRUCTURE_FILE, nav_data)
+            save_json(CONTENT_HASHES_FILE, hashes_data)
 
             logger.info("Baseline updated")
     else:
@@ -623,9 +1080,30 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
         "removed_count": len(changes['removed']),
         "content_changed_count": len(changes['content_changed'])
     }
-    save_json(LAST_CHECK_FILE, last_check)
+    if not dry_run:
+        save_json(LAST_CHECK_FILE, last_check)
+    else:
+        logger.info("Dry run: not updating last_check.json")
 
     logger.info("Check completed")
+
+
+def run_watch(dry_run: bool = False):
+    """按配置间隔常驻运行检查任务"""
+    logger.info("Starting watch mode...")
+
+    while True:
+        run_check(dry_run=dry_run)
+        config = load_config()
+        interval_hours = float(config.get("check_interval_hours", 24))
+        sleep_seconds = max(60, int(interval_hours * 3600))
+        logger.info(f"Next check in {interval_hours:g} hours")
+
+        try:
+            time.sleep(sleep_seconds)
+        except KeyboardInterrupt:
+            logger.info("Watch mode stopped")
+            return
 
 
 def main():
@@ -634,6 +1112,7 @@ def main():
     parser = argparse.ArgumentParser(description='CoinGlass API Documentation Monitor')
     parser.add_argument('--init', action='store_true', help='Force initialize baseline data')
     parser.add_argument('--check', action='store_true', help='Run check (default action)')
+    parser.add_argument('--watch', action='store_true', help='Run continuously using check_interval_hours')
     parser.add_argument('--dry-run', action='store_true', help='Dry run without updating data')
     parser.add_argument('--test-notify', action='store_true', help='Send test notification')
 
@@ -641,6 +1120,8 @@ def main():
 
     if args.test_notify:
         run_check(test_notify=True)
+    elif args.watch:
+        run_watch(dry_run=args.dry_run)
     elif args.init:
         run_check(force_init=True, dry_run=args.dry_run)
     else:
