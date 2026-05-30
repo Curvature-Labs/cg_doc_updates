@@ -128,7 +128,9 @@ chmod +x systemd_setup.sh
 ./systemd_setup.sh install
 ```
 
-安装脚本会创建并启动用户级 systemd service：`coinglass-doc-monitor.service`。服务启动后会立即检查一次，之后按 `config.json` 里的 `check_interval_hours` 继续运行。当前配置是每 24 小时检查一次；如果没有变化，每次成功检查都会发送 heartbeat。
+安装脚本会创建、启用并启动用户级 systemd service：`coinglass-doc-monitor.service`。服务启动后会立即检查一次，之后按 `config.json` 里的 `check_interval_hours` 继续运行。当前配置是每 24 小时检查一次；如果没有变化，每次成功检查都会发送 heartbeat。
+
+安装脚本还会尝试执行 `loginctl enable-linger "$USER"`，让用户级服务可以在开机后自动启动，不依赖交互式登录。如果当前系统权限不允许自动设置，脚本会打印需要手动执行的命令。
 
 查看状态和日志：
 
@@ -149,12 +151,6 @@ tail -f logs/monitor.log
 
 ```bash
 ./systemd_setup.sh uninstall
-```
-
-如果机器需要退出登录后继续运行用户服务，可以按系统支持情况执行：
-
-```bash
-loginctl enable-linger "$USER"
 ```
 
 ### 测试 Discord 通知

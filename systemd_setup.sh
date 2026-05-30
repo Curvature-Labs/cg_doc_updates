@@ -75,19 +75,37 @@ WantedBy=default.target
 EOF
 }
 
+enable_linger() {
+    if ! command -v loginctl >/dev/null 2>&1; then
+        echo "loginctl not found; service will start when the user systemd session starts."
+        return
+    fi
+
+    if loginctl show-user "$USER" -p Linger 2>/dev/null | grep -q "Linger=yes"; then
+        echo "User lingering already enabled for $USER"
+        return
+    fi
+
+    if loginctl enable-linger "$USER" 2>/dev/null; then
+        echo "Enabled user lingering for $USER; service can start at boot without an interactive login."
+    else
+        echo "Could not enable user lingering automatically."
+        echo "Run this once if you want the user service to start at boot before login:"
+        echo "  loginctl enable-linger $USER"
+    fi
+}
+
 install_service() {
     require_python
     require_systemd_user
     write_unit
     systemctl --user daemon-reload
     systemctl --user enable --now "$SERVICE_NAME.service"
+    enable_linger
 
     echo "Installed and started $SERVICE_NAME.service"
     echo "Status: $0 status"
     echo "Logs:   $0 logs"
-    echo ""
-    echo "For service persistence after logout, run if supported:"
-    echo "  loginctl enable-linger $USER"
 }
 
 start_service() {
