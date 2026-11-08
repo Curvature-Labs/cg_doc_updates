@@ -85,6 +85,9 @@ def load_config() -> dict:
     config.setdefault("request_retries", 3)
     config.setdefault("request_retry_delay_seconds", 2)
     config.setdefault("request_backoff_factor", 2)
+    config.setdefault("git_autocommit", False)
+    config.setdefault("git_push", True)
+    config.setdefault("git_timeout_seconds", 120)
 
     return config
 
@@ -864,6 +867,84 @@ def generate_full_docs(nav_structure: dict, content_cache: dict) -> str:
     return '\n'.join(lines)
 
 
+GIT_SYNC_PATHS = ("data", "docs")
+
+
+def run_git(args: list[str], repo_dir: Path, timeout: int) -> subprocess.CompletedProcess:
+    """Run a git command in repo_dir and capture its output."""
+    return subprocess.run(
+        ["git", *args],
+        cwd=repo_dir,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+
+
+def _git_checked(args: list[str], repo_dir: Path, timeout: int) -> str:
+    result = run_git(args, repo_dir, timeout)
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip()
+        raise RuntimeError(f"git {' '.join(args)} failed: {detail}")
+    return result.stdout.strip()
+
+
+def sync_to_git(config: dict, message: str, repo_dir: Path = BASE_DIR) -> bool:
+    """Commit monitor output under data/ and docs/ and push it upstream.
+
+    Only data/ and docs/ are staged, so code or config edits in the work tree
+    are never committed by the monitor. A push that failed earlier is retried
+    on the next call because anything ahead of upstream is pushed. Returns
+    False (and sends a Discord alert) on failure; never raises.
+    """
+    if not config.get("git_autocommit", False):
+        return True
+
+    timeout = int(config.get("git_timeout_seconds", 120))
+    try:
+        _git_checked(["add", "-A", "--", *GIT_SYNC_PATHS], repo_dir, timeout)
+        staged = [
+            path for path in _git_checked(
+                ["diff", "--cached", "--name-only", "-z", "--", *GIT_SYNC_PATHS], repo_dir, timeout
+            ).split("\0") if path
+        ]
+        if staged:
+            # Pass the staged files explicitly so nothing else in the index is committed.
+            _git_checked(["commit", "-q", "-m", message, "--", *staged], repo_dir, timeout)
+            logger.info(f"Committed {len(staged)} monitor output file(s): {message}")
+        else:
+            logger.info("No monitor output changes to commit")
+
+        if not config.get("git_push", True):
+            return True
+
+        ahead = int(_git_checked(["rev-list", "--count", "@{upstream}..HEAD"], repo_dir, timeout) or 0)
+        if ahead == 0:
+            return True
+
+        push = run_git(["push", "-q"], repo_dir, timeout)
+        if push.returncode != 0:
+            # Upstream moved (for example a code change was merged): merge it, then push again.
+            logger.warning(f"git push rejected, merging upstream: {push.stderr.strip()}")
+            _git_checked(["fetch", "-q"], repo_dir, timeout)
+            merge = run_git(["merge", "-q", "--no-edit", "@{upstream}"], repo_dir, timeout)
+            if merge.returncode != 0:
+                run_git(["merge", "--abort"], repo_dir, timeout)
+                raise RuntimeError(f"git merge with upstream failed: {(merge.stderr or merge.stdout).strip()}")
+            _git_checked(["push", "-q"], repo_dir, timeout)
+        logger.info(f"Pushed {ahead} monitor commit(s) upstream")
+        return True
+    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as e:
+        logger.error(f"Git sync failed: {e}")
+        send_alert_notification(
+            "⚠️ CoinGlass Doc Monitor git 同步失败",
+            str(e)[:3500],
+            [{"name": "repo", "value": str(repo_dir), "inline": False}],
+            config,
+        )
+        return False
+
+
 def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool = False):
     """执行检查"""
     logger.info("Starting document check...")
@@ -991,6 +1072,7 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
         write_text_atomic(FULL_DOCS_FILE, full_docs)
 
         logger.info("Baseline initialized successfully")
+        sync_to_git(config, f"data: initialize baseline ({len(current_hashes)} endpoints)")
 
         # 发送初始化完成通知
         if not dry_run:
@@ -1082,6 +1164,14 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
     }
     if not dry_run:
         save_json(LAST_CHECK_FILE, last_check)
+        summary = (
+            f"+{len(changes['added'])} -{len(changes['removed'])} ~{len(changes['content_changed'])}"
+            if has_changes else "no changes"
+        )
+        sync_to_git(
+            config,
+            f"data: doc check {last_check['timestamp'][:19]}Z ({summary}, {len(current_hashes)} endpoints)",
+        )
     else:
         logger.info("Dry run: not updating last_check.json")
 
