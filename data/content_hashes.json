@@ -1,713 +1,757 @@
 {
-  "last_updated": "2026-10-22T22:16:53.449720+00:00",
+  "last_updated": "2026-11-09T13:45:57.212256+00:00",
   "hashes": {
     "/reference/getting-started-with-your-api": {
-      "md5": "b92b31e3e46a78e0397a5c80dd510dc9",
-      "last_checked": "2026-10-22T22:16:44.486288+00:00"
+      "md5": "ea451e403ca41f179d317bf95a50e148",
+      "last_checked": "2026-11-09T13:45:34.084181+00:00"
     },
-    "/reference/mcp-service": {
-      "md5": "2e505a41b9dbd3a47656a4d335f7ccf8",
-      "last_checked": "2026-10-22T22:16:44.535197+00:00"
-    },
-    "/reference/coinglass-agent-skill": {
-      "md5": "7a3a8ff443848c9e18e84fb8cae138e2",
-      "last_checked": "2026-10-22T22:16:44.593982+00:00"
+    "/reference/quickstart": {
+      "md5": "f22785af1180acac1a5fb251923c64c0",
+      "last_checked": "2026-11-09T13:45:33.679766+00:00"
     },
     "/reference/authentication": {
-      "md5": "f23d42e8001e348afaf86a9796725b1a",
-      "last_checked": "2026-10-22T22:16:44.490247+00:00"
+      "md5": "c7e775e2d22061c77a042fc7f7817a83",
+      "last_checked": "2026-11-09T13:45:33.774552+00:00"
+    },
+    "/reference/plans-and-permissions": {
+      "md5": "5f705a4d77c7ff5c3c684ea15f4722ff",
+      "last_checked": "2026-11-09T13:45:33.755032+00:00"
     },
     "/reference/responses-error-codes": {
-      "md5": "d10ceb8c9ea272a15925a9ee713bdc00",
-      "last_checked": "2026-10-22T22:16:44.536438+00:00"
+      "md5": "087c6f6b12e2246303291030577adc8c",
+      "last_checked": "2026-11-09T13:45:33.785596+00:00"
     },
     "/reference/endpoint-overview": {
-      "md5": "fff46a3d019ee924d67c96ab4e0f7eb0",
-      "last_checked": "2026-10-22T22:16:44.541929+00:00"
+      "md5": "6cc5f5a4871a798d5dfdaa661d6df984",
+      "last_checked": "2026-11-09T13:45:34.815238+00:00"
     },
-    "/reference/change-log": {
-      "md5": "f648cb7c7010b2846a01be2d40edca5e",
-      "last_checked": "2026-10-22T22:16:44.530030+00:00"
+    "/reference/common-workflows": {
+      "md5": "90cee7b2ed064deea71116c3a2247ea3",
+      "last_checked": "2026-11-09T13:45:33.642872+00:00"
     },
-    "/reference/enterprise-customization": {
-      "md5": "68f54f84b576ff657d5a8298502cc9a9",
-      "last_checked": "2026-10-22T22:16:44.599705+00:00"
+    "/reference/exchanges-and-symbols": {
+      "md5": "cd4cbbb414e34c3d175782433539cd6a",
+      "last_checked": "2026-11-09T13:45:33.839800+00:00"
+    },
+    "/reference/intervals": {
+      "md5": "997523387d7d7282e8e870e182d894b8",
+      "last_checked": "2026-11-09T13:45:34.484118+00:00"
+    },
+    "/reference/timestamps-and-pagination": {
+      "md5": "84d233915e32beab825f5bec53f31de8",
+      "last_checked": "2026-11-09T13:45:34.483450+00:00"
+    },
+    "/reference/mcp-service": {
+      "md5": "40360504b66e98897968ae0967b30a27",
+      "last_checked": "2026-11-09T13:45:35.274304+00:00"
+    },
+    "/reference/coinglass-agent-skill": {
+      "md5": "d65d9c815b31c913cae9203fcc97261b",
+      "last_checked": "2026-11-09T13:45:35.142211+00:00"
+    },
+    "/reference/llms-txt": {
+      "md5": "dfad8677beee6eff23942a7709643f73",
+      "last_checked": "2026-11-09T13:45:34.503728+00:00"
     },
     "/reference/coins": {
-      "md5": "f73cde9434059c5906ae0d2038d621f7",
-      "last_checked": "2026-10-22T22:16:44.912204+00:00"
+      "md5": "496747f5046a0c3e69c1dfca9915ebf1",
+      "last_checked": "2026-11-09T13:45:34.773845+00:00"
     },
     "/reference/supported-exchanges": {
-      "md5": "8f19d7b38955fd5c9aa1dfd4d3f7c02e",
-      "last_checked": "2026-10-22T22:16:44.918886+00:00"
+      "md5": "b6023b2e1d5114e762168add0075d153",
+      "last_checked": "2026-11-09T13:45:34.925427+00:00"
     },
     "/reference/futures-suported-exchange-pairs": {
-      "md5": "7c82bbb7c5403c77bdc0b35543f73607",
-      "last_checked": "2026-10-22T22:16:44.983329+00:00"
+      "md5": "c78f9566acd12304b38edaebc4dda97a",
+      "last_checked": "2026-11-09T13:45:35.643574+00:00"
+    },
+    "/reference/coins-markets": {
+      "md5": "8055651ecf9408d603be2fd6a0923a86",
+      "last_checked": "2026-11-09T13:45:38.244939+00:00"
     },
     "/reference/pairs-markets": {
-      "md5": "68a0b10e8f3b1c7e67ddbdf6d61058cf",
-      "last_checked": "2026-10-22T22:16:44.946851+00:00"
+      "md5": "c40f3cae5a65877388dd073b19c4cfe1",
+      "last_checked": "2026-11-09T13:45:35.642444+00:00"
     },
     "/reference/coins-price-change": {
-      "md5": "9dd334eea7f2e86558ad0005f3f35306",
-      "last_checked": "2026-10-22T22:16:44.993425+00:00"
+      "md5": "c6dc456f449f09c8efde670f702b48ab",
+      "last_checked": "2026-11-09T13:45:35.817067+00:00"
     },
     "/reference/price-ohlc-history": {
-      "md5": "2d61a2ea8bb11c546531909234b463c9",
-      "last_checked": "2026-10-22T22:16:44.948453+00:00"
+      "md5": "cff8bdf504140a1786158ea96df7b4ba",
+      "last_checked": "2026-11-09T13:45:36.022763+00:00"
     },
     "/reference/delisted-exchange-and-pair": {
-      "md5": "2d540030df6be434330879081ef41728",
-      "last_checked": "2026-10-22T22:16:44.976528+00:00"
+      "md5": "e37fe3cb97894aac60ab93c42ced88d6",
+      "last_checked": "2026-11-09T13:45:35.856005+00:00"
     },
     "/reference/exchange-list": {
-      "md5": "0fec936172504f03e68ddd7705dd8de9",
-      "last_checked": "2026-10-22T22:16:45.031508+00:00"
+      "md5": "c0758e573997c890e4df46507f23a40d",
+      "last_checked": "2026-11-09T13:45:36.350902+00:00"
     },
     "/reference/oi-ohlc-histroy": {
-      "md5": "9b9cbc7f1b9f906500eaadde4194ba12",
-      "last_checked": "2026-10-22T22:16:45.317194+00:00"
+      "md5": "8fe44b3cf3ad5556c1d6e01c73fb6940",
+      "last_checked": "2026-11-09T13:45:36.362480+00:00"
     },
     "/reference/oi-ohlc-aggregated-history": {
-      "md5": "48bb5c5e25cd4da3981da3a7f27ea50d",
-      "last_checked": "2026-10-22T22:16:45.318571+00:00"
+      "md5": "faa7a91880e3c6aa78770ab5faff2f1f",
+      "last_checked": "2026-11-09T13:45:36.698714+00:00"
     },
     "/reference/oi-ohlc-aggregated-stablecoin-margin-history": {
-      "md5": "2c9da8ca7a412be9399ef67baac76b62",
-      "last_checked": "2026-10-22T22:16:45.299743+00:00"
+      "md5": "cccf84c5655a31618258a88413683487",
+      "last_checked": "2026-11-09T13:45:36.818617+00:00"
     },
     "/reference/oi-ohlc-aggregated-coin-margin-history": {
-      "md5": "c44bb6d53fae49e421fb097ef15bb9b2",
-      "last_checked": "2026-10-22T22:16:45.375942+00:00"
+      "md5": "35b3b668ee837477e2dcbcdd4c53acac",
+      "last_checked": "2026-11-09T13:45:36.801222+00:00"
     },
     "/reference/oi-exchange-list": {
-      "md5": "3535d3baa780806c9d70061c637a5104",
-      "last_checked": "2026-10-22T22:16:45.391366+00:00"
+      "md5": "11e31158001e5733b1e1b8f17ad0c817",
+      "last_checked": "2026-11-09T13:45:36.840014+00:00"
     },
     "/reference/oi-exchange-history-chart": {
-      "md5": "4c175d75fe0a616df805b563846f8e29",
-      "last_checked": "2026-10-22T22:16:45.380248+00:00"
+      "md5": "e56c8aceee9773e2514606282d7cc381",
+      "last_checked": "2026-11-09T13:45:37.015166+00:00"
     },
     "/reference/fr-ohlc-histroy": {
-      "md5": "eff980aa8a5283fd39d094ad0649b56a",
-      "last_checked": "2026-10-22T22:16:45.466553+00:00"
+      "md5": "6b84ee52b789696fcad46a2292bc0945",
+      "last_checked": "2026-11-09T13:45:37.267630+00:00"
     },
     "/reference/oi-weight-ohlc-history": {
-      "md5": "7856b855ae4576251cf55d730364370f",
-      "last_checked": "2026-10-22T22:16:45.438056+00:00"
+      "md5": "0ce07a84fbaef12d5cee8211ade8035d",
+      "last_checked": "2026-11-09T13:45:37.674349+00:00"
     },
     "/reference/vol-weight-ohlc-history": {
-      "md5": "7e0117b115b937c8b4f4a0d90c380e80",
-      "last_checked": "2026-10-22T22:16:45.681441+00:00"
+      "md5": "30957f782f8f98a8267b1a6b60f1e49b",
+      "last_checked": "2026-11-09T13:45:37.680356+00:00"
     },
     "/reference/fr-exchange-list": {
-      "md5": "9bf63e2f11926c3366c826b2c68318e4",
-      "last_checked": "2026-10-22T22:16:45.758570+00:00"
+      "md5": "5e4179d2f9b09d2ac5c18f7f3c36ef2c",
+      "last_checked": "2026-11-09T13:45:37.773026+00:00"
     },
     "/reference/cumulative-exchange-list": {
-      "md5": "96d4f827bea8fc150d6edfdac237a803",
-      "last_checked": "2026-10-22T22:16:45.755136+00:00"
+      "md5": "5a63a8f5ae85b1badd5a5dc3e8f6897e",
+      "last_checked": "2026-11-09T13:45:37.851042+00:00"
     },
     "/reference/fr-arbitrage": {
-      "md5": "803e83d4a3711c7afa8a4452cc00cb82",
-      "last_checked": "2026-10-22T22:16:45.783518+00:00"
+      "md5": "22417475701bb28433ee746f065ecbf2",
+      "last_checked": "2026-11-09T13:45:37.765910+00:00"
     },
     "/reference/global-longshort-account-ratio": {
-      "md5": "32e98cd809fea8fdc2062a3a8c536552",
-      "last_checked": "2026-10-22T22:16:45.759475+00:00"
+      "md5": "1cd2bbdc3a4bd6e460862fed3bf8dd63",
+      "last_checked": "2026-11-09T13:45:37.860663+00:00"
     },
     "/reference/top-longshort-account-ratio": {
-      "md5": "52e53c1abf17f87ee5406d68a4d27908",
-      "last_checked": "2026-10-22T22:16:45.761221+00:00"
+      "md5": "9a691e7fc204769440cc04a58fa93319",
+      "last_checked": "2026-11-09T13:45:38.351499+00:00"
     },
     "/reference/top-longshort-position-ratio": {
-      "md5": "a7e4a487008839799bfc0431bb89b23d",
-      "last_checked": "2026-10-22T22:16:45.840039+00:00"
+      "md5": "d756dad24829e4cdb02322e29ea69f24",
+      "last_checked": "2026-11-09T13:45:38.705029+00:00"
     },
     "/reference/taker-buysell-volume-exchange-list": {
-      "md5": "6f01f27c94a212bbcb5f71547d101df8",
-      "last_checked": "2026-10-22T22:16:45.834730+00:00"
+      "md5": "27b6a7914a322ca96444edbf6e2103bf",
+      "last_checked": "2026-11-09T13:45:38.750329+00:00"
     },
     "/reference/net-position": {
-      "md5": "4804acad5d3ade945dd087dea387849d",
-      "last_checked": "2026-10-22T22:16:46.050679+00:00"
+      "md5": "25edef1f23326c1e4c60dad05b9e7e7e",
+      "last_checked": "2026-11-09T13:45:38.795956+00:00"
     },
     "/reference/net-position-v2": {
-      "md5": "52b62d9b3c2260315b1a3efd548fe224",
-      "last_checked": "2026-10-22T22:16:46.149015+00:00"
+      "md5": "768f80f15d0e9aab40a243c8ec3ddc13",
+      "last_checked": "2026-11-09T13:45:38.890247+00:00"
     },
     "/reference/liquidation-history": {
-      "md5": "06209e21193ff8aa844f4e1893ff15ac",
-      "last_checked": "2026-10-22T22:16:46.130144+00:00"
+      "md5": "06c4091dad7e62877f2070dc9257d1ab",
+      "last_checked": "2026-11-09T13:45:38.899796+00:00"
     },
     "/reference/aggregated-liquidation-history": {
-      "md5": "552e7c8e6243079285b8fdcd6dddc4f3",
-      "last_checked": "2026-10-22T22:16:46.182521+00:00"
+      "md5": "059d67b0b8c856cd61b67d38faac33af",
+      "last_checked": "2026-11-09T13:45:38.728035+00:00"
     },
     "/reference/liquidation-coin-list": {
-      "md5": "7013eaa5ca19c7a8a30e4d355effe5ca",
-      "last_checked": "2026-10-22T22:16:46.156137+00:00"
+      "md5": "c4a744159023e40674e6d310f579ff3f",
+      "last_checked": "2026-11-09T13:45:39.389129+00:00"
     },
     "/reference/liquidation-exchange-list": {
-      "md5": "9775214e0b3ba54b5f1bf95acd024a29",
-      "last_checked": "2026-10-22T22:16:46.154318+00:00"
+      "md5": "02177f8d879397ee6ddb23a46051befa",
+      "last_checked": "2026-11-09T13:45:39.357673+00:00"
     },
     "/reference/liquidation-order": {
-      "md5": "691c618a8dca666dd1e87ca800ddaf2b",
-      "last_checked": "2026-10-22T22:16:46.253323+00:00"
+      "md5": "dc174bf9f99a0adb1d31d3c54d0dfc10",
+      "last_checked": "2026-11-09T13:45:39.518410+00:00"
     },
     "/reference/liquidation-heatmap": {
-      "md5": "79d253ee7f7d960801a3416554ee28f5",
-      "last_checked": "2026-10-22T22:16:46.215394+00:00"
+      "md5": "9bd3590de635ddf94812b7235deaef91",
+      "last_checked": "2026-11-09T13:45:39.874107+00:00"
     },
     "/reference/liquidation-heatmap-model2": {
-      "md5": "384ef51352badba7bc89e5bd3ac8de18",
-      "last_checked": "2026-10-22T22:16:46.441135+00:00"
+      "md5": "e6205f9c9a0c2dd243700d56f953c138",
+      "last_checked": "2026-11-09T13:45:39.799994+00:00"
     },
     "/reference/liquidation-heatmap-model3": {
-      "md5": "b0cfe4b07ec48e4faff2e5bd2da23dea",
-      "last_checked": "2026-10-22T22:16:46.504107+00:00"
+      "md5": "648b18be9519983b599afa731fec3f37",
+      "last_checked": "2026-11-09T13:45:39.811117+00:00"
     },
     "/reference/liquidation-aggregate-heatmap": {
-      "md5": "ed0018c04eebae0a88c37f497bc98946",
-      "last_checked": "2026-10-22T22:16:46.589478+00:00"
+      "md5": "5e3e284dc2de208d7693c314908cd3bb",
+      "last_checked": "2026-11-09T13:45:39.910841+00:00"
     },
     "/reference/liquidation-aggregate-heatmap-model2": {
-      "md5": "3df4467fcc6872eaf8f66ecf256db73b",
-      "last_checked": "2026-10-22T22:16:46.581637+00:00"
+      "md5": "6164b452fb03c3c202960ae97077804d",
+      "last_checked": "2026-11-09T13:45:39.900959+00:00"
     },
     "/reference/liquidation-aggregated-heatmap-model3": {
-      "md5": "4a5a02ebec8dd382f6b9ec95258586d5",
-      "last_checked": "2026-10-22T22:16:46.584749+00:00"
+      "md5": "0b45bba5abbc8d2fd6060abbc4f6ec9f",
+      "last_checked": "2026-11-09T13:45:40.423828+00:00"
     },
     "/reference/liquidation-map": {
-      "md5": "531ce71ef5ff04aff6accb925fde204f",
-      "last_checked": "2026-10-22T22:16:46.544574+00:00"
+      "md5": "19a8b6dd60807f3bae7a51caf8603548",
+      "last_checked": "2026-11-09T13:45:40.712374+00:00"
     },
     "/reference/liquidation-aggregated-map": {
-      "md5": "120c752a4de558c39388c108ad19f988",
-      "last_checked": "2026-10-22T22:16:46.632747+00:00"
+      "md5": "a420dc59a4ed2abed8844df5d36687d7",
+      "last_checked": "2026-11-09T13:45:40.647625+00:00"
     },
     "/reference/liquidation-max-pain": {
-      "md5": "a4636dab710754b5a9e3535250c2f714",
-      "last_checked": "2026-10-22T22:16:46.637166+00:00"
+      "md5": "34fc6bef2bc54bb44e49791aae63096d",
+      "last_checked": "2026-11-09T13:45:40.754173+00:00"
     },
     "/reference/futures-orderbook-history": {
-      "md5": "8eea40ca34181d2f98ecdc3ea2d973bf",
-      "last_checked": "2026-10-22T22:16:46.812982+00:00"
+      "md5": "9c87ac5eafa2f5179429fcc1381626a3",
+      "last_checked": "2026-11-09T13:45:40.801489+00:00"
     },
     "/reference/futures-aggregated-orderbook-history": {
-      "md5": "05c549090b62bdcf8c5e0a61c4079cf5",
-      "last_checked": "2026-10-22T22:16:46.905101+00:00"
+      "md5": "68160e0f5d306bcab6b274f1461a0d86",
+      "last_checked": "2026-11-09T13:45:40.964867+00:00"
     },
     "/reference/orderbook-heatmap": {
-      "md5": "525e6e13d9a1127cb5797db42e881331",
-      "last_checked": "2026-10-22T22:16:46.980407+00:00"
+      "md5": "a0ee4fee16bf4e1334b688d4b03c3f28",
+      "last_checked": "2026-11-09T13:45:41.365516+00:00"
     },
     "/reference/large-orderbook": {
-      "md5": "6f9dbf7e79b2cfcec63a29cbeeb05c7c",
-      "last_checked": "2026-10-22T22:16:46.961127+00:00"
+      "md5": "405a861f493838d38a26e8a65ecb0f53",
+      "last_checked": "2026-11-09T13:45:40.914247+00:00"
     },
     "/reference/large-orderbook-history": {
-      "md5": "3301f7b7adbd78115ece246bea6b3036",
-      "last_checked": "2026-10-22T22:16:46.995856+00:00"
+      "md5": "c7ee9cd3708d803b9292dbd9c6602c40",
+      "last_checked": "2026-11-09T13:45:41.512972+00:00"
     },
     "/reference/hyperliquid-whale-alert": {
-      "md5": "ee462237f79da16410d4551739db0aa5",
-      "last_checked": "2026-10-22T22:16:46.984985+00:00"
+      "md5": "91b35e05c5b81ab37f53543bcf176cdc",
+      "last_checked": "2026-11-09T13:45:41.737039+00:00"
     },
     "/reference/hyperliquid-whale-position": {
-      "md5": "84e589d1dc6d6d901767806295189da5",
-      "last_checked": "2026-10-22T22:16:47.040528+00:00"
+      "md5": "5d486c24a826dc3c5806400816ae642a",
+      "last_checked": "2026-11-09T13:45:41.892692+00:00"
     },
     "/reference/hyperliquid-position": {
-      "md5": "555aaea9a665eb9024aaf67efb782aea",
-      "last_checked": "2026-10-22T22:16:47.055933+00:00"
+      "md5": "0baa20b84ee609c3ff604c4deb119f0f",
+      "last_checked": "2026-11-09T13:45:41.689962+00:00"
     },
     "/reference/hyperliquid-user-position": {
-      "md5": "4523b64fce0c7fb8c4998fe7892aa744",
-      "last_checked": "2026-10-22T22:16:47.213911+00:00"
+      "md5": "a17e03353c2a10d0ed081f086685b07e",
+      "last_checked": "2026-11-09T13:45:41.904619+00:00"
     },
     "/reference/hyperliquid-wallet-position-distribution": {
-      "md5": "8853ca75d0116c892ef62b687b5aebd7",
-      "last_checked": "2026-10-22T22:16:47.300480+00:00"
+      "md5": "8699233fbcf35ea4df6e66d888c857fa",
+      "last_checked": "2026-11-09T13:45:42.102800+00:00"
     },
     "/reference/hyperliquid-wallet-pnl-distribution": {
-      "md5": "7af7a2320e76a080c04770453a5f6238",
-      "last_checked": "2026-10-22T22:16:47.360853+00:00"
+      "md5": "1f9522d84c72403cfb28ff69ee9d479c",
+      "last_checked": "2026-11-09T13:45:41.966254+00:00"
     },
     "/reference/hyperliquid-long-short-account-ratio-history": {
-      "md5": "e13e9e3bac78724d557deec7c39cbd5d",
-      "last_checked": "2026-10-22T22:16:47.376329+00:00"
+      "md5": "f40533f6f8124be0863766ace4deaa5a",
+      "last_checked": "2026-11-09T13:45:42.302978+00:00"
     },
     "/reference/futures-hyperliquid-long-short-account-ratio-by-tag-history": {
-      "md5": "11d06bc350b079478e2c1e349e640537",
-      "last_checked": "2026-10-22T22:16:47.401759+00:00"
+      "md5": "ea918d3774a1a283807ee2af7e451f20",
+      "last_checked": "2026-11-09T13:45:42.490894+00:00"
     },
     "/reference/futures-hyperliquid-position-distribution-by-tag-history": {
-      "md5": "7a29027cbccea0a2ddc612a9bfb46348",
-      "last_checked": "2026-10-22T22:16:47.425661+00:00"
+      "md5": "f16c35ba4972e18a35c3b76b46ca5257",
+      "last_checked": "2026-11-09T13:45:42.725246+00:00"
     },
     "/reference/taker-buysell-volume": {
-      "md5": "15e0376b1a62d4720e20e5d341d7b1ac",
-      "last_checked": "2026-10-22T22:16:47.415447+00:00"
+      "md5": "92f6c866817cd77dae1c0e9b7096ff0e",
+      "last_checked": "2026-11-09T13:45:42.691743+00:00"
     },
     "/reference/aggregated-taker-buysell-volume-history": {
-      "md5": "340382851f80e05b2a829a67d72b20b9",
-      "last_checked": "2026-10-22T22:16:47.498845+00:00"
+      "md5": "62ba692d5885a020aeb8d32e2d2bce9d",
+      "last_checked": "2026-11-09T13:45:42.887239+00:00"
     },
     "/reference/futures-footprint": {
-      "md5": "a18ac0cac295bd2db8e72dbd6c82025d",
-      "last_checked": "2026-10-22T22:16:47.600413+00:00"
+      "md5": "835b7332735c40a5a12ea470ea684d09",
+      "last_checked": "2026-11-09T13:45:42.978339+00:00"
     },
     "/reference/futures-cvd-history": {
-      "md5": "9282d49509a962cf82a21c09a007b9e1",
-      "last_checked": "2026-10-22T22:16:47.686837+00:00"
+      "md5": "f6ca6b0aed9a0f3c51b3d9ef262ef5a0",
+      "last_checked": "2026-11-09T13:45:42.964998+00:00"
     },
     "/reference/futures-aggregated-cvd-history": {
-      "md5": "23a606bcff0d50fea01315ccbf2dc16a",
-      "last_checked": "2026-10-22T22:16:47.793005+00:00"
+      "md5": "0afcc6ff1673844ac98ca47ce40897fc",
+      "last_checked": "2026-11-09T13:45:43.001799+00:00"
     },
     "/reference/futures-netflow-list": {
-      "md5": "baab4f9f6740f63cb951b60d9ebf8e5d",
-      "last_checked": "2026-10-22T22:16:47.765908+00:00"
+      "md5": "3a0d56a08d9b0ede012f9035dd3a6389",
+      "last_checked": "2026-11-09T13:45:43.288795+00:00"
     },
     "/reference/futures-coin-netflow": {
-      "md5": "b009746303e2d9a94ca7b47a38c24af7",
-      "last_checked": "2026-10-22T22:16:47.797950+00:00"
+      "md5": "fdd45ac1064cc936ed9d48cbe40033b4",
+      "last_checked": "2026-11-09T13:45:43.517410+00:00"
     },
     "/reference/futures-volume-exchange-history-chart": {
-      "md5": "2aa99d25a38b134a0660c3bdec04e303",
-      "last_checked": "2026-10-22T22:16:47.788758+00:00"
+      "md5": "dc0d19d3d06eeb79d352be036b905e81",
+      "last_checked": "2026-11-09T13:45:43.582750+00:00"
     },
     "/reference/spot-supported-coins": {
-      "md5": "8afaadc0d48250aa77584b8f01c9caf9",
-      "last_checked": "2026-10-22T22:16:47.787024+00:00"
+      "md5": "61f97e0e0dde20c21528650a41db7368",
+      "last_checked": "2026-11-09T13:45:43.660861+00:00"
     },
     "/reference/spot-suported-exchange-pairs": {
-      "md5": "4ef8426307582257192b773bb4d96cfc",
-      "last_checked": "2026-10-22T22:16:47.891702+00:00"
+      "md5": "be8b5e5bf6ea5e0ad695b05f2cd15dce",
+      "last_checked": "2026-11-09T13:45:43.914731+00:00"
     },
     "/reference/spot-coins-markets": {
-      "md5": "ca477214fb30a16e7e1fc7e1624d771b",
-      "last_checked": "2026-10-22T22:16:48.006726+00:00"
+      "md5": "9fc219e5062e50f4f5657912e3425df0",
+      "last_checked": "2026-11-09T13:45:44.102379+00:00"
     },
     "/reference/spot-pairs-markets": {
-      "md5": "55298788535f8e82b57712902e69becc",
-      "last_checked": "2026-10-22T22:16:48.131284+00:00"
+      "md5": "26cb2fa19abe338417dc62693273918a",
+      "last_checked": "2026-11-09T13:45:43.977762+00:00"
     },
     "/reference/spot-price-ohlc-history": {
-      "md5": "3f77b01b1482d921cede67a6766436ab",
-      "last_checked": "2026-10-22T22:16:48.166440+00:00"
+      "md5": "bfc0ef288b5c36848ce21f56124fef4c",
+      "last_checked": "2026-11-09T13:45:43.969575+00:00"
     },
     "/reference/coin-market-data-history": {
-      "md5": "7f7d4907b8dad0ba6a8833487774b1ab",
-      "last_checked": "2026-10-22T22:16:48.203121+00:00"
+      "md5": "eecfd81ba6c82b4b77fc5e1ada619359",
+      "last_checked": "2026-11-09T13:45:44.239284+00:00"
     },
     "/reference/spot-orderbook-history": {
-      "md5": "b34c699b35e4175bb6a419c0afc2f91e",
-      "last_checked": "2026-10-22T22:16:48.195735+00:00"
+      "md5": "1bd4b4a1bc8a3f35c25805f2526aa061",
+      "last_checked": "2026-11-09T13:45:44.929258+00:00"
     },
     "/reference/spot-aggregated-history": {
-      "md5": "f62352336823b5f181780cb6e97359f7",
-      "last_checked": "2026-10-22T22:16:48.188286+00:00"
+      "md5": "46e91548b2e95b68f91406acec823a55",
+      "last_checked": "2026-11-09T13:45:44.754151+00:00"
     },
     "/reference/spot-orderbook-heatmap": {
-      "md5": "639d92463aba1fac97c82d759dd3d003",
-      "last_checked": "2026-10-22T22:16:48.181459+00:00"
+      "md5": "41f54a1209484705b88450cf79c7ffe3",
+      "last_checked": "2026-11-09T13:45:44.631534+00:00"
     },
     "/reference/spot-large-limit-order": {
-      "md5": "d31be2e90fca1ae5f8424a29552e814b",
-      "last_checked": "2026-10-22T22:16:48.272036+00:00"
+      "md5": "3d64901060607f02a73619f6dfa41f9e",
+      "last_checked": "2026-11-09T13:45:44.973327+00:00"
     },
     "/reference/spot-large-orderbook-history": {
-      "md5": "7b18bbbc89d3b809cc8fa5902fbb80f0",
-      "last_checked": "2026-10-22T22:16:48.411938+00:00"
+      "md5": "166cb851e3884c4842ef68ec5c65136d",
+      "last_checked": "2026-11-09T13:45:45.105233+00:00"
     },
     "/reference/spot-taker-buysell-ratio-history": {
-      "md5": "753c00cf83f5f45de203d232b7c5bff0",
-      "last_checked": "2026-10-22T22:16:48.669797+00:00"
+      "md5": "1e7552efa0a25949a3bfd903de085c5e",
+      "last_checked": "2026-11-09T13:45:45.096137+00:00"
     },
     "/reference/spot-aggregated-taker-buysell-history": {
-      "md5": "f69349d4ccaf64766d9ce89e49f5805b",
-      "last_checked": "2026-10-22T22:16:48.556267+00:00"
+      "md5": "65c0128036f8903fe76c4b63b7c7c7ca",
+      "last_checked": "2026-11-09T13:45:45.081974+00:00"
     },
     "/reference/spot-footprint": {
-      "md5": "c0c7b94d4afda5cda7d456f7a3668d14",
-      "last_checked": "2026-10-22T22:16:48.573197+00:00"
+      "md5": "3de90cf2c4200e080f9a23e700b422f7",
+      "last_checked": "2026-11-09T13:45:45.193256+00:00"
     },
     "/reference/spot-cvd-history": {
-      "md5": "0b560215ba514e2a35f09caed577dbf8",
-      "last_checked": "2026-10-22T22:16:48.763471+00:00"
+      "md5": "85d8d6098d0e1c875dd8c91ff1a50b1d",
+      "last_checked": "2026-11-09T13:45:45.585570+00:00"
     },
     "/reference/spot-aggregated-cvd-history": {
-      "md5": "398c3026636a427c8935d0c363e575e7",
-      "last_checked": "2026-10-22T22:16:48.558278+00:00"
+      "md5": "a5b8a917a03630cde3e84e3e3a53773b",
+      "last_checked": "2026-11-09T13:45:45.776297+00:00"
     },
     "/reference/spot-netflow-list": {
-      "md5": "be2529c0018370259140c56051c03753",
-      "last_checked": "2026-10-22T22:16:48.606407+00:00"
+      "md5": "965fabd7263d36c0ab44408e4ca45dfc",
+      "last_checked": "2026-11-09T13:45:45.952466+00:00"
     },
     "/reference/spot-coin-netflow": {
-      "md5": "5dd46b718c81dbe1b42a13e65a22c1e2",
-      "last_checked": "2026-10-22T22:16:49.336790+00:00"
+      "md5": "0ed9e84fbe30ff9788d58d2cb20cde92",
+      "last_checked": "2026-11-09T13:45:45.949767+00:00"
     },
     "/reference/option-max-pain": {
-      "md5": "be84be10a7d9e4cd3afe60cd44662a30",
-      "last_checked": "2026-10-22T22:16:48.843537+00:00"
+      "md5": "0188cdeb690a18743344aa0edd943c43",
+      "last_checked": "2026-11-09T13:45:46.092549+00:00"
     },
     "/reference/info": {
-      "md5": "3ac662a40922ca9eb30bfadac98dcf6f",
-      "last_checked": "2026-10-22T22:16:48.944599+00:00"
+      "md5": "53fad2b5bfd26dec4f848e69b75b6707",
+      "last_checked": "2026-11-09T13:45:46.069787+00:00"
     },
     "/reference/exchange-open-interest-history": {
-      "md5": "2d53c1b18767594202b36676a16679c1",
-      "last_checked": "2026-10-22T22:16:48.959110+00:00"
+      "md5": "d95513edb61f2dd1110b47b504da3b8a",
+      "last_checked": "2026-11-09T13:45:46.199016+00:00"
     },
     "/reference/exchange-volume-history": {
-      "md5": "b3bbe4a6a55e7ae409cf58be9f9aee0b",
-      "last_checked": "2026-10-22T22:16:48.953035+00:00"
+      "md5": "34c36a4f3ba3a5f476db993859a96861",
+      "last_checked": "2026-11-09T13:45:46.090886+00:00"
     },
     "/reference/exchange-assets": {
-      "md5": "3d0283e4546b5ae544168577223b6d66",
-      "last_checked": "2026-10-22T22:16:49.013655+00:00"
+      "md5": "2d57edc69c2d3b554c3bf5a658d3bbdd",
+      "last_checked": "2026-11-09T13:45:46.496312+00:00"
     },
     "/reference/exchange-balance-list": {
-      "md5": "f4feba3430cb5f1055b1770216c2767f",
-      "last_checked": "2026-10-22T22:16:49.086053+00:00"
+      "md5": "ae8f4612199c4e3f8a476e695067b7ac",
+      "last_checked": "2026-11-09T13:45:46.707990+00:00"
     },
     "/reference/exchange-balance-chart": {
-      "md5": "0b55b4e4f769591785b8210969e1253b",
-      "last_checked": "2026-10-22T22:16:49.182888+00:00"
+      "md5": "d304f8e419a7426078bfd4502f7f68fb",
+      "last_checked": "2026-11-09T13:45:46.924829+00:00"
     },
     "/reference/exchange-onchain-transfers": {
-      "md5": "9569f4b51dce030af149a76f6e6dd1b9",
-      "last_checked": "2026-10-22T22:16:49.243544+00:00"
+      "md5": "5a8e697b34416c20a01ad09a17f2728a",
+      "last_checked": "2026-11-09T13:45:47.044132+00:00"
     },
     "/reference/whale-transfer": {
-      "md5": "f63de5ee1796f97154b8656670664908",
-      "last_checked": "2026-10-22T22:16:49.347858+00:00"
+      "md5": "dec0a29747027c2e6179df9580005648",
+      "last_checked": "2026-11-09T13:45:47.059658+00:00"
     },
     "/reference/coin-unlock-list": {
-      "md5": "6a41396b4b8b48f9ce9d56b8484568c6",
-      "last_checked": "2026-10-22T22:16:49.331053+00:00"
+      "md5": "017d21bfb2965c56f5922b0b4b7d336b",
+      "last_checked": "2026-11-09T13:45:47.232694+00:00"
     },
     "/reference/token-vesting": {
-      "md5": "ca499062dabb9862a4908dbc223311d9",
-      "last_checked": "2026-10-22T22:16:49.396266+00:00"
+      "md5": "27005abfea11686ee4396535f36695d1",
+      "last_checked": "2026-11-09T13:45:47.347508+00:00"
     },
     "/reference/bitcoin-etfs": {
-      "md5": "f590d7cffb47940c8488ae54561c7d6c",
-      "last_checked": "2026-10-22T22:16:49.382648+00:00"
+      "md5": "b53d333f6cff49c66fb739fff5f79d45",
+      "last_checked": "2026-11-09T13:45:47.363545+00:00"
     },
     "/reference/hong-kong-bitcoin-etf-flow-history": {
-      "md5": "c44e76f9832b9b7b030f74ad1166f71d",
-      "last_checked": "2026-10-22T22:16:49.511212+00:00"
+      "md5": "f573e763475abf4ba05b157150977abf",
+      "last_checked": "2026-11-09T13:45:47.320752+00:00"
     },
     "/reference/bitcoin-etf-netassets-history": {
-      "md5": "789160bbcf18462c4ab27796513475ef",
-      "last_checked": "2026-10-22T22:16:49.578728+00:00"
+      "md5": "9e3fcbe53001392bd4639c85943971bc",
+      "last_checked": "2026-11-09T13:45:48.036506+00:00"
     },
     "/reference/etf-flows-history": {
-      "md5": "5d8bc9ffdc83ae11a556bb7e5682e258",
-      "last_checked": "2026-10-22T22:16:49.669979+00:00"
+      "md5": "79155eb5ff4020a794c69593308deadf",
+      "last_checked": "2026-11-09T13:45:47.797198+00:00"
     },
     "/reference/bitcoin-etf-premium-discount-history": {
-      "md5": "7bfbfb2947420ff7f7209cc4b2c7aaee",
-      "last_checked": "2026-10-22T22:16:49.743205+00:00"
+      "md5": "9c892328f2d033753eb9f0ef4f41b47a",
+      "last_checked": "2026-11-09T13:45:48.002626+00:00"
     },
     "/reference/etf-history": {
-      "md5": "873657d26d9f4d07eeac9969684e78f1",
-      "last_checked": "2026-10-22T22:16:49.751506+00:00"
+      "md5": "83fdc3c87a5a4c9559f2d092b98af921",
+      "last_checked": "2026-11-09T13:45:48.164786+00:00"
     },
     "/reference/etf-price-ohlc-history": {
-      "md5": "a8698440ec031180ef0f2f029c1a9520",
-      "last_checked": "2026-10-22T22:16:49.750109+00:00"
+      "md5": "74cfe7ec3dbf9a0fdd83d6188257b87b",
+      "last_checked": "2026-11-09T13:45:48.048944+00:00"
     },
     "/reference/etf-detail": {
-      "md5": "e4b59dc7e852ae90f1937130a6c8bb8e",
-      "last_checked": "2026-10-22T22:16:49.823180+00:00"
+      "md5": "b1684aef25eac6650a18365ed7723691",
+      "last_checked": "2026-11-09T13:45:48.535163+00:00"
     },
     "/reference/etf-aum": {
-      "md5": "631cd00270908ff627691a5c23f954a8",
-      "last_checked": "2026-10-22T22:16:49.817491+00:00"
+      "md5": "70d34462ef46b7c1f9abc143f5fbf4ef",
+      "last_checked": "2026-11-09T13:45:48.125113+00:00"
     },
     "/reference/ethereum-etf-netassets-history": {
-      "md5": "f1047c4aa9f6ad4dd023288c3933ad29",
-      "last_checked": "2026-10-22T22:16:49.887667+00:00"
+      "md5": "563116b1c9158cbda749b01ca10aed32",
+      "last_checked": "2026-11-09T13:45:48.350307+00:00"
     },
     "/reference/ethereum-etf-list": {
-      "md5": "fd631bcd885fb174199a77def0e65605",
-      "last_checked": "2026-10-22T22:16:49.977764+00:00"
+      "md5": "b4afe480005fea59051c11d045083200",
+      "last_checked": "2026-11-09T13:45:48.796985+00:00"
     },
     "/reference/ethereum-etf-flows-history": {
-      "md5": "d45ae08f273f987654490235083a907c",
-      "last_checked": "2026-10-22T22:16:50.067405+00:00"
+      "md5": "78b2efefcf8b56474a3c3ba416964c3a",
+      "last_checked": "2026-11-09T13:45:49.139972+00:00"
     },
     "/reference/grayscale-holding-list": {
-      "md5": "ac7933c34f384c19b0d092bb6e98d1d7",
-      "last_checked": "2026-10-22T22:16:50.112348+00:00"
+      "md5": "ccc75be54ec313c27295ae791ce89b0e",
+      "last_checked": "2026-11-09T13:45:48.899583+00:00"
     },
     "/reference/grayscale-premium-history": {
-      "md5": "e30aeeff5d0aeeec73b95822f799d5b3",
-      "last_checked": "2026-10-22T22:16:50.136001+00:00"
+      "md5": "1c322758eb94e479dbf964b137088b9b",
+      "last_checked": "2026-11-09T13:45:48.935187+00:00"
     },
     "/reference/solana-etf-flows-history": {
-      "md5": "0c5d799910502986c74975c2f8e715fc",
-      "last_checked": "2026-10-22T22:16:50.147342+00:00"
+      "md5": "aa87b6212799f9110030fbbd24f16f90",
+      "last_checked": "2026-11-09T13:45:48.938442+00:00"
     },
     "/reference/xrp-etf-flows-history": {
-      "md5": "86ff135dd1ce91e64a3d821f942cde25",
-      "last_checked": "2026-10-22T22:16:50.190194+00:00"
+      "md5": "b1d6c324c1c81ce92fb4e0641e481bec",
+      "last_checked": "2026-11-09T13:45:49.065075+00:00"
     },
     "/reference/hype-etf-flows-history": {
-      "md5": "68471be826b187902a85c4c6581a1fd2",
-      "last_checked": "2026-10-22T22:16:50.197977+00:00"
+      "md5": "01e8f1f1a4a28b29fdfd892f57f2dadf",
+      "last_checked": "2026-11-09T13:45:49.415917+00:00"
     },
     "/reference/futures-rsi-list": {
-      "md5": "ed2ecc8330118e1dd714840e3031910e",
-      "last_checked": "2026-10-22T22:16:50.318902+00:00"
+      "md5": "889a6992c21dcfe4889f7200b422b54f",
+      "last_checked": "2026-11-09T13:45:49.670581+00:00"
     },
     "/reference/futures-indicators-rsi": {
-      "md5": "ec3ff1a0c7b8ce63a47044389cd7fdf8",
-      "last_checked": "2026-10-22T22:16:50.408574+00:00"
+      "md5": "d1208de7fc1bd0bceec2bda178df17ab",
+      "last_checked": "2026-11-09T13:45:49.830416+00:00"
     },
     "/reference/futures-indicators-ma": {
-      "md5": "1ddf29333253163a9a3e64a810f22ce4",
-      "last_checked": "2026-10-22T22:16:50.433205+00:00"
+      "md5": "bc4d0b9e92ea925c2df38892f33aee06",
+      "last_checked": "2026-11-09T13:45:49.870412+00:00"
     },
     "/reference/futures-ma-list": {
-      "md5": "2caf351ad0aa75677dc3776f4c680f37",
-      "last_checked": "2026-10-22T22:16:50.481970+00:00"
+      "md5": "daebb7d2c041671d6958726ddc3bb344",
+      "last_checked": "2026-11-09T13:45:49.909012+00:00"
     },
     "/reference/futures-indicators-ema": {
-      "md5": "4983ffa918eae9b762f9f3636df2dcaf",
-      "last_checked": "2026-10-22T22:16:50.632831+00:00"
+      "md5": "8168396b2ae7d50e9c87c7d3cd99c70a",
+      "last_checked": "2026-11-09T13:45:50.034313+00:00"
     },
     "/reference/futures-ema-list": {
-      "md5": "3cdc5892fa65508cefe49b9b16d6a63a",
-      "last_checked": "2026-10-22T22:16:50.596247+00:00"
+      "md5": "57f285192c82a20da331f97ca4c77ce7",
+      "last_checked": "2026-11-09T13:45:50.148905+00:00"
     },
     "/reference/futures-indicators-boll": {
-      "md5": "574ebb0eaa2b69c1887736d39352f1d5",
-      "last_checked": "2026-10-22T22:16:50.589133+00:00"
+      "md5": "82edce5d3cd6a91f90b50b488b2660a1",
+      "last_checked": "2026-11-09T13:45:50.267097+00:00"
     },
     "/reference/futures-indicators-macd": {
-      "md5": "cb8bd06d628a88e87f7f328c33e7e156",
-      "last_checked": "2026-10-22T22:16:50.609629+00:00"
+      "md5": "6b5faa7e46692a4e94004602527e2cc8",
+      "last_checked": "2026-11-09T13:45:50.332470+00:00"
     },
     "/reference/futures-macd-list": {
-      "md5": "6cf173abc53f19b6778b20cdfebdb35f",
-      "last_checked": "2026-10-22T22:16:50.713942+00:00"
+      "md5": "7aa903ae9e375ea218684a68128a16c8",
+      "last_checked": "2026-11-09T13:45:50.702888+00:00"
     },
     "/reference/basis": {
-      "md5": "f3e765ab887602139863338d13405092",
-      "last_checked": "2026-10-22T22:16:51.025734+00:00"
+      "md5": "7570e3913161caac0b113556977c8c34",
+      "last_checked": "2026-11-09T13:45:50.815075+00:00"
     },
     "/reference/whale-index": {
-      "md5": "191c087579380d6a192b295fc6b81681",
-      "last_checked": "2026-10-22T22:16:50.822145+00:00"
+      "md5": "447fd068dd154894ec2e8e7f814592f8",
+      "last_checked": "2026-11-09T13:45:50.848160+00:00"
     },
     "/reference/cgdi-index": {
-      "md5": "19716ed926072440ec386ec13ec5ee2a",
-      "last_checked": "2026-10-22T22:16:50.868042+00:00"
+      "md5": "09443ca5c0b83b5b0d0ff6df6d16e4bd",
+      "last_checked": "2026-11-09T13:45:51.017314+00:00"
     },
     "/reference/cdri-index": {
-      "md5": "070265d7994b3b8cf771353d1b1efb09",
-      "last_checked": "2026-10-22T22:16:51.142168+00:00"
+      "md5": "8761f202263128590215e919247e59b8",
+      "last_checked": "2026-11-09T13:45:51.014263+00:00"
     },
     "/reference/futures-indicators-avg-true-range": {
-      "md5": "4bb413ad5079a6bc803a212d832a14ad",
-      "last_checked": "2026-10-22T22:16:50.974379+00:00"
+      "md5": "ce3a79fe7bcfdd719e0676b25a43b748",
+      "last_checked": "2026-11-09T13:45:51.298844+00:00"
     },
     "/reference/futures-avg-true-range-list": {
-      "md5": "045f9e4f05324f9ef83f940814817197",
-      "last_checked": "2026-10-22T22:16:51.091265+00:00"
+      "md5": "15bc39f5f28f6d06e97328022b3e4630",
+      "last_checked": "2026-11-09T13:45:51.154660+00:00"
     },
     "/reference/futures-indicators-td": {
-      "md5": "91c98aa0d27349a9bd4ded4b3f6c15ef",
-      "last_checked": "2026-10-22T22:16:51.023013+00:00"
+      "md5": "42fc2b66720709756bec0b5905a00630",
+      "last_checked": "2026-11-09T13:45:51.248576+00:00"
     },
     "/reference/futures-td-list": {
-      "md5": "92b3b89b938063f542e3e7ba92a0ecd2",
-      "last_checked": "2026-10-22T22:16:51.130711+00:00"
+      "md5": "e1768f849fd91e076dfd03f5443f7742",
+      "last_checked": "2026-11-09T13:45:51.653762+00:00"
     },
     "/reference/coinbase-premium-index": {
-      "md5": "031c001dfb6721bb91dd3edcd157436d",
-      "last_checked": "2026-10-22T22:16:51.195750+00:00"
+      "md5": "44a95f90aef5f3b06e4f8638462eb037",
+      "last_checked": "2026-11-09T13:45:51.716705+00:00"
     },
     "/reference/bitfinex-margin-long-short": {
-      "md5": "33d47ec862b59d5ea82f217db0116a2e",
-      "last_checked": "2026-10-22T22:16:51.256487+00:00"
+      "md5": "bc48840abc1eedee54409b38fa6607f5",
+      "last_checked": "2026-11-09T13:45:52.067080+00:00"
     },
     "/reference/borrow-interest-rate": {
-      "md5": "780633a7d1f1b18d31ab1bcdb2af4d72",
-      "last_checked": "2026-10-22T22:16:51.342120+00:00"
+      "md5": "f69a5071c57f34889cb2637f955de869",
+      "last_checked": "2026-11-09T13:45:51.807713+00:00"
     },
     "/reference/ahr999": {
-      "md5": "0ce284ed3fd15a4eeb3c6374573fc8ef",
-      "last_checked": "2026-10-22T22:16:51.413459+00:00"
-    },
-    "/reference/bull-market-peak-indicator": {
-      "md5": "15209aea3e8bb20cf52cac1ab4771641",
-      "last_checked": "2026-10-22T22:16:51.411700+00:00"
+      "md5": "0900ebe44b824cf46382573e8208460d",
+      "last_checked": "2026-11-09T13:45:51.919695+00:00"
     },
     "/reference/puell-multiple": {
-      "md5": "3630da7a7708a26247b3a464602b3b37",
-      "last_checked": "2026-10-22T22:16:51.480528+00:00"
+      "md5": "ff2ed54bc48700e8794de73e813dd349",
+      "last_checked": "2026-11-09T13:45:52.111244+00:00"
     },
     "/reference/stock-flow": {
-      "md5": "f3208a69d93cb125b33cf7bd3cad78eb",
-      "last_checked": "2026-10-22T22:16:51.482972+00:00"
+      "md5": "c5a193640f29058483c064a7f42fe7ea",
+      "last_checked": "2026-11-09T13:45:52.096697+00:00"
     },
     "/reference/pi": {
-      "md5": "6cdef65b698b2861c6060f58ea066914",
-      "last_checked": "2026-10-22T22:16:51.508452+00:00"
+      "md5": "a391c2328ff95b8076f08f849a12d582",
+      "last_checked": "2026-11-09T13:45:52.173830+00:00"
     },
     "/reference/golden-ratio-multiplier": {
-      "md5": "ee3778401d36a06daa96608910b1648e",
-      "last_checked": "2026-10-22T22:16:51.610172+00:00"
+      "md5": "18e691588ca0b3944d215c46f884d3b5",
+      "last_checked": "2026-11-09T13:45:52.661876+00:00"
     },
     "/reference/bitcoin-profitable-days": {
-      "md5": "a11b957c02d858269cd5cd3cacfc7fa1",
-      "last_checked": "2026-10-22T22:16:51.657170+00:00"
+      "md5": "5bcc718f13189e85cebd07efe8c6f823",
+      "last_checked": "2026-11-09T13:45:52.754913+00:00"
     },
     "/reference/bitcoin-rainbow-chart": {
-      "md5": "ad6740352eaa70ed921bd5dcdf8e9590",
-      "last_checked": "2026-10-22T22:16:51.739989+00:00"
+      "md5": "5c6631d906c0743bd7cff09381b2a3c1",
+      "last_checked": "2026-11-09T13:45:52.808683+00:00"
     },
     "/reference/cryptofear-greedindex": {
-      "md5": "01ae2542c1d227d30486b7040aa765de",
-      "last_checked": "2026-10-22T22:16:51.771762+00:00"
+      "md5": "57b8dcdc13f18a2a683b257f30b254f4",
+      "last_checked": "2026-11-09T13:45:52.940413+00:00"
     },
     "/reference/stablecoin-marketcap-history": {
-      "md5": "d353512ee01b64c188b84293f89652a9",
-      "last_checked": "2026-10-22T22:16:51.816961+00:00"
+      "md5": "a0cf6170658ccbf8bf192c9b61ab7bcc",
+      "last_checked": "2026-11-09T13:45:52.956176+00:00"
     },
     "/reference/bitcoin-bubble-index": {
-      "md5": "b029679f007c66e75b20486f2814eef3",
-      "last_checked": "2026-10-22T22:16:51.916456+00:00"
+      "md5": "950775d336b448a5df0cca8fea04533d",
+      "last_checked": "2026-11-09T13:45:53.245453+00:00"
+    },
+    "/reference/bull-market-peak-indicator": {
+      "md5": "6af89df4440d5c87865964f1e6782199",
+      "last_checked": "2026-11-09T13:45:53.080743+00:00"
     },
     "/reference/tow-year-ma-multiplier": {
-      "md5": "751ae970ec49e94ba8c07935bfec658d",
-      "last_checked": "2026-10-22T22:16:51.843719+00:00"
+      "md5": "5b6cec5eae440820e60c3c5d9bbe9d41",
+      "last_checked": "2026-11-09T13:45:53.184685+00:00"
     },
     "/reference/tow-hundred-week-moving-avg-heatmap": {
-      "md5": "b2beb8246dad395ff189e55aa60318e3",
-      "last_checked": "2026-10-22T22:16:51.903540+00:00"
+      "md5": "fd6860ca2d688e02a08688ef4fc5891a",
+      "last_checked": "2026-11-09T13:45:53.528728+00:00"
     },
     "/reference/altcoin-season-index": {
-      "md5": "2d6e0ffc55bf251907570c944a735349",
-      "last_checked": "2026-10-22T22:16:51.973747+00:00"
+      "md5": "d917c9f115e02d3df9157ea38c5fa82e",
+      "last_checked": "2026-11-09T13:45:53.740756+00:00"
     },
     "/reference/bitcoin-short-term-holder-sopr": {
-      "md5": "cb4d1f9fcab39c4b4e7d6e69c975480f",
-      "last_checked": "2026-10-22T22:16:52.033803+00:00"
+      "md5": "76e9710d240ad7e33efa06895d6cf904",
+      "last_checked": "2026-11-09T13:45:53.778951+00:00"
     },
     "/reference/bitcoin-long-term-holder-sopr": {
-      "md5": "2958bae3ca0eb582158b930995ab292b",
-      "last_checked": "2026-10-22T22:16:52.114452+00:00"
+      "md5": "59c02fe42ecb8b4e72b385f4c4debcba",
+      "last_checked": "2026-11-09T13:45:53.942016+00:00"
     },
     "/reference/bitcoin-short-term-holder-realized-price": {
-      "md5": "014398f255f9013ede60ed1e952d7a8a",
-      "last_checked": "2026-10-22T22:16:52.138078+00:00"
+      "md5": "a1d0e02c030ffb74cba040882eda420b",
+      "last_checked": "2026-11-09T13:45:53.784147+00:00"
     },
     "/reference/bitcoin-long-term-holder-realized-price": {
-      "md5": "21bc78299906905ff95abf308c1b218f",
-      "last_checked": "2026-10-22T22:16:52.216232+00:00"
+      "md5": "ba67ba2fbd1fcccfd70cf53b08d677ff",
+      "last_checked": "2026-11-09T13:45:53.949048+00:00"
     },
     "/reference/bitcoin-short-term-holder-supply": {
-      "md5": "cca8ef7817d9c28c45adb5a47a0613b4",
-      "last_checked": "2026-10-22T22:16:52.203875+00:00"
+      "md5": "fd979fb3076270718f90efa523f1eb2b",
+      "last_checked": "2026-11-09T13:45:54.057762+00:00"
     },
     "/reference/bitcoin-long-term-holder-supply": {
-      "md5": "3f189831f1d8430f84e6843c4e5b4a55",
-      "last_checked": "2026-10-22T22:16:52.272051+00:00"
+      "md5": "001973e0abde1827c54577f943d6a064",
+      "last_checked": "2026-11-09T13:45:54.147390+00:00"
     },
     "/reference/bitcoin-rhodl-ratio": {
-      "md5": "bfdc04cae58856f7c3e22b43ced57cf5",
-      "last_checked": "2026-10-22T22:16:52.333251+00:00"
-    },
-    "/reference/bitcoin-reserve-risk": {
-      "md5": "b098a941fc74db2627806d8f336dc138",
-      "last_checked": "2026-10-22T22:16:52.365896+00:00"
-    },
-    "/reference/bitcoin-active-addresses": {
-      "md5": "bfef3caa566ab545bb653f6e435fd996",
-      "last_checked": "2026-10-22T22:16:52.431435+00:00"
+      "md5": "910471c1a99438ce84e3a6a294f7ef3a",
+      "last_checked": "2026-11-09T13:45:54.496606+00:00"
     },
     "/reference/bitcoin-new-addresses": {
-      "md5": "f01cdeb1150439828ef37e95278d1621",
-      "last_checked": "2026-10-22T22:16:52.552773+00:00"
+      "md5": "0427cca355b8c63acf1280100509f9a8",
+      "last_checked": "2026-11-09T13:45:54.620512+00:00"
+    },
+    "/reference/bitcoin-active-addresses": {
+      "md5": "a5e67dff0d60879ff26610b82d951a3f",
+      "last_checked": "2026-11-09T13:45:54.653019+00:00"
+    },
+    "/reference/bitcoin-reserve-risk": {
+      "md5": "477ef7a0f5599c4c33ccf2a51be8604a",
+      "last_checked": "2026-11-09T13:45:54.805068+00:00"
     },
     "/reference/bitcoin-net-unrealized-profitloss-nupl": {
-      "md5": "098a796e98b19ce988dbe64553964cd7",
-      "last_checked": "2026-10-22T22:16:52.540110+00:00"
+      "md5": "ed1d283be1a5b69be12a834aeff18e86",
+      "last_checked": "2026-11-09T13:45:54.828445+00:00"
     },
     "/reference/btc-correlations-gld-iwm-qqq-spy-tlt": {
-      "md5": "e1870edac6bf7c5619b93c20b78823c0",
-      "last_checked": "2026-10-22T22:16:52.582233+00:00"
+      "md5": "35cd8ccdb3f2045fd31a6784ed2c9257",
+      "last_checked": "2026-11-09T13:45:55.020990+00:00"
     },
     "/reference/bitcoin-macro-oscillator-bmo": {
-      "md5": "412636222050975a7878f0039744dfdd",
-      "last_checked": "2026-10-22T22:16:52.610226+00:00"
+      "md5": "c3ee07cba8e29f8c84a8f2888a2569bc",
+      "last_checked": "2026-11-09T13:45:55.012429+00:00"
     },
     "/reference/optionsfutures-oi-ratio": {
-      "md5": "1cfae5da721f0dfd5bf2df04cb07664c",
-      "last_checked": "2026-10-22T22:16:52.655170+00:00"
+      "md5": "9e65910244730e05ae5330584fcef70c",
+      "last_checked": "2026-11-09T13:45:55.057794+00:00"
     },
     "/reference/bitcoin-vs-global-m2-supply-growth": {
-      "md5": "8c3be010acceee91c223d62e60a97dfb",
-      "last_checked": "2026-10-22T22:16:52.688782+00:00"
+      "md5": "add4073f3147d6bbfb271941e73ddb83",
+      "last_checked": "2026-11-09T13:45:55.480481+00:00"
     },
     "/reference/bitcoin-vs-us-m2-supply-growth": {
-      "md5": "36ad2d87caf35d4518b693150c6d535d",
-      "last_checked": "2026-10-22T22:16:53.447734+00:00"
+      "md5": "4b4b7ba5147b5bfe4c7db9a60348c4d5",
+      "last_checked": "2026-11-09T13:45:55.544037+00:00"
     },
     "/reference/bitcoin-dominance": {
-      "md5": "6d6644c274d5205e0638c11620a96115",
-      "last_checked": "2026-10-22T22:16:52.848508+00:00"
+      "md5": "b3a1f39e343577981410a8cc29938ca9",
+      "last_checked": "2026-11-09T13:45:55.681825+00:00"
     },
     "/reference/exchanges-assets-transparency": {
-      "md5": "9316aadb00c0160b4f5e84a9433b3115",
-      "last_checked": "2026-10-22T22:16:52.995365+00:00"
+      "md5": "5316922c24002e78c8ba8ccaddc36558",
+      "last_checked": "2026-11-09T13:45:55.689371+00:00"
     },
     "/reference/futures-spot-volume-ratio": {
-      "md5": "56addee3b41d6762adf0d1aaa0d242be",
-      "last_checked": "2026-10-22T22:16:52.949926+00:00"
+      "md5": "da1f8606b46abcacf1f0787aa6f39ae7",
+      "last_checked": "2026-11-09T13:45:55.832954+00:00"
     },
     "/reference/economic-data": {
-      "md5": "304965f1dd63b3fd76da8794ddce2471",
-      "last_checked": "2026-10-22T22:16:52.995875+00:00"
+      "md5": "7a3b921e749c0330142da2e506ca55e8",
+      "last_checked": "2026-11-09T13:45:56.094034+00:00"
+    },
+    "/reference/financial-events": {
+      "md5": "d308098f1a1209fea4a7c49899b8e6d1",
+      "last_checked": "2026-11-09T13:45:56.068932+00:00"
+    },
+    "/reference/central-bank-activities": {
+      "md5": "a1154a5f33c77a12c48de65b5cd4fe4d",
+      "last_checked": "2026-11-09T13:45:56.232063+00:00"
     },
     "/reference/article-list": {
-      "md5": "eed2ab131c242ff221ac1b0acb5dca79",
-      "last_checked": "2026-10-22T22:16:52.997629+00:00"
+      "md5": "aa9f798deabbb461dc711abe52b1622b",
+      "last_checked": "2026-11-09T13:45:56.528720+00:00"
+    },
+    "/reference/newsflash-list": {
+      "md5": "785984e1cd4221590c90ba653f413664",
+      "last_checked": "2026-11-09T13:45:56.418957+00:00"
     },
     "/reference/user-account-subscription": {
-      "md5": "9c848688a9225d9a4f94cc8d615de509",
-      "last_checked": "2026-10-22T22:16:53.006217+00:00"
+      "md5": "fbb5d96978658f1ea83569baf4afdee6",
+      "last_checked": "2026-11-09T13:45:56.729464+00:00"
     },
     "/reference/ws-getting-started": {
-      "md5": "410187b46b265f81edc20a5646737dde",
-      "last_checked": "2026-10-22T22:16:53.022340+00:00"
+      "md5": "01238b73279a0bd54bcb05f5bfc4b3e2",
+      "last_checked": "2026-11-09T13:45:56.348445+00:00"
     },
     "/reference/ws-liquidation-order": {
-      "md5": "fd30b97cf76b2d667b3f9554cb21bebb",
-      "last_checked": "2026-10-22T22:16:53.156277+00:00"
+      "md5": "ee74d5940511ecfe47095dec3790866a",
+      "last_checked": "2026-11-09T13:45:56.676048+00:00"
     },
     "/reference/websocket_spot_trades": {
-      "md5": "571c8991eb230955f1ec3048ea342229",
-      "last_checked": "2026-10-22T22:16:53.320639+00:00"
+      "md5": "be8120b6a108b53969422d5d863c56c8",
+      "last_checked": "2026-11-09T13:45:56.568084+00:00"
     },
     "/reference/websocket_futures_trades": {
-      "md5": "c0a8c9322df3a200f5b42ebdd2f2773e",
-      "last_checked": "2026-10-22T22:16:53.352458+00:00"
+      "md5": "8ae1f6065db39a8501f8db5b474c9b8d",
+      "last_checked": "2026-11-09T13:45:56.623179+00:00"
     },
     "/reference/websocket_futures_ticker": {
-      "md5": "accb1f19f49d9321eb2a4d31d7a9285c",
-      "last_checked": "2026-10-22T22:16:53.380349+00:00"
+      "md5": "2e90b9cf67af1633a5258557976255fc",
+      "last_checked": "2026-11-09T13:45:56.846976+00:00"
+    },
+    "/reference/change-log": {
+      "md5": "0236ef9d8069778a6fd1685dee44d14a",
+      "last_checked": "2026-11-09T13:45:57.211480+00:00"
+    },
+    "/reference/enterprise-customization": {
+      "md5": "ce609e9f3c1d357a779d292d8cc9b3c4",
+      "last_checked": "2026-11-09T13:45:56.833896+00:00"
     }
   }
 }

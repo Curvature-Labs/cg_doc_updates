@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-11-08T13:45:30.544075+00:00",
-  "total_endpoints": 177,
-  "changes_detected": false,
-  "added_count": 0,
+  "timestamp": "2026-11-09T13:45:59.910705+00:00",
+  "total_endpoints": 188,
+  "changes_detected": true,
+  "added_count": 11,
   "removed_count": 0,
-  "content_changed_count": 0
+  "content_changed_count": 177
 }
