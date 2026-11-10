@@ -1,7 +1,7 @@
 # CoinGlass API V4 Complete Documentation
 
 > Source: https://docs.coinglass.com
-> Generated: 2026-11-09 13:45:57 UTC
+> Generated: 2026-11-10 13:46:27 UTC
 > Total Endpoints: 188
 
 ---
@@ -2034,7 +2034,7 @@ UTC = local time − time zone offset. For example, in the UTC+8 time zone, to q
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T01:27:22.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -2435,12 +2435,22 @@ Use the **REST API** for:
 
 **Specific historical date ranges**
 
-The following four tools currently return the latest data instead of the historical range requested with `start_time` and `end_time`:
+The following 14 tools declare `start_time` and `end_time` in their parameter schemas, but currently return the latest data instead of filtering by the requested historical range:
 
-* `get_futures_aggregated_open_interest_history`
-* `get_futures_price_history`
-* `get_futures_funding_rate_history`
+* `get_futures_aggregated_cvd_history`
 * `get_futures_aggregated_liquidation_history`
+* `get_futures_aggregated_open_interest_history`
+* `get_futures_cvd_history`
+* `get_futures_funding_rate_history`
+* `get_futures_funding_rate_oi_weight_history`
+* `get_futures_global_long_short_account_ratio_history`
+* `get_futures_liquidation_history`
+* `get_futures_open_interest_history`
+* `get_futures_price_history`
+* `get_futures_top_long_short_account_ratio_history`
+* `get_futures_top_long_short_position_ratio_history`
+* `get_spot_aggregated_cvd_history`
+* `get_spot_cvd_history`
 
 Use the corresponding REST APIs for a specific historical date range. Check that every returned `time` satisfies `start_time ≤ time < end_time` before calculating results. The latest-data examples above omit these two parameters and label the actual returned timestamps.
 
@@ -11137,7 +11147,7 @@ The account count reflects only the number of traders; to see position size, use
 
 
 ---
-updatedAt: 2026-10-23T03:16:35.000Z
+updatedAt: 2026-11-11T01:27:22.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -11160,19 +11170,23 @@ The data intervals you can query differ by API plan; see [API Plans and Availabl
 
 > 📘 Shares Are Percentage Values; the Long/Short Ratio Is a Ratio
 >
-> `*_long_percent` and `*_short_percent` are in %: `62.62` means 62.62%, so there is no need to multiply by 100, and the two add up to about 100. `*_long_short_ratio` is the long share ÷ the short share: `1.68` means longs are 1.68 times shorts; it is not a percentage value.
+> `*_long_percent` and `*_short_percent` are in %: `62.62` means 62.62%, with no further multiplication by 100. Valid long and short percentages should add up to about 100; see the known OKX issue below. `*_long_short_ratio` is the long share divided by the short share: `1.68` means longs are 1.68 times shorts, not a percentage.
+
+> ⚠️ Known anomalous OKX percentage values
+>
+> Some OKX `top_position_long_percent` and `top_position_short_percent` values do not add up to approximately 100 and must not be used as valid position shares. Mark anomalous points as unavailable and retain the raw values, timestamp, exchange and `symbol` for investigation. Do not normalize them to 100%, backfill history or recalculate the ratio from anomalous percentages. Validate `top_position_long_short_ratio` independently; do not automatically change it because the percentage fields are anomalous.
 
 `200` · application/json · See the response example in the right panel.
 
-| Field                                  | Type            | Always Returned | Description                                                        |
-| :------------------------------------- | :-------------- | :-------------- | :----------------------------------------------------------------- |
-| `code`                                 | string          | Yes             | Business status code; `"0"` means success                          |
-| `msg`                                  | string          | No              | Result message                                                     |
-| `data`                                 | array of object | Yes             | Array sorted by time; each element is one interval                 |
-| `data[].time`                          | integer (int64) | Yes             | Interval start time, timestamp in milliseconds (UTC)               |
-| `data[].top_position_long_percent`     | number          | Yes             | Long share of top trader positions, in %                           |
-| `data[].top_position_short_percent`    | number          | Yes             | Short share of top trader positions, in %                          |
-| `data[].top_position_long_short_ratio` | number          | Yes             | Long/short ratio of top trader positions: long share ÷ short share |
+| Field                                  | Type            | Always Returned | Description                                                                                                                                     |
+| :------------------------------------- | :-------------- | :-------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `code`                                 | string          | Yes             | Business status code; `"0"` means success                                                                                                       |
+| `msg`                                  | string          | No              | Result message                                                                                                                                  |
+| `data`                                 | array of object | Yes             | Array sorted by time; each element is one interval                                                                                              |
+| `data[].time`                          | integer (int64) | Yes             | Interval start time, timestamp in milliseconds (UTC)                                                                                            |
+| `data[].top_position_long_percent`     | number          | Yes             | Long share of top trader positions, in %; some OKX points are anomalous; see the note above                                                     |
+| `data[].top_position_short_percent`    | number          | Yes             | Short share of top trader positions, in %; some OKX points are anomalous; see the note above                                                    |
+| `data[].top_position_long_short_ratio` | number          | Yes             | Top trader long/short position ratio, long share divided by short share; validate independently and do not derive it from anomalous percentages |
 
 ###### API Plans and Available Intervals
 
@@ -11410,15 +11424,15 @@ Use [Global Long/Short Account Ratio History](https://docs.coinglass.com/referen
                           },
                           "top_position_long_percent": {
                             "type": "number",
-                            "description": "Long share of top trader positions, in %"
+                            "description": "Long share of top trader positions, in %; some OKX points are anomalous; see the note above"
                           },
                           "top_position_short_percent": {
                             "type": "number",
-                            "description": "Short share of top trader positions, in %"
+                            "description": "Short share of top trader positions, in %; some OKX points are anomalous; see the note above"
                           },
                           "top_position_long_short_ratio": {
                             "type": "number",
-                            "description": "Long/short ratio of top trader positions: long share ÷ short share"
+                            "description": "Top trader long/short position ratio, long share divided by short share; validate independently and do not derive it from anomalous percentages"
                           }
                         },
                         "required": [
@@ -11823,7 +11837,7 @@ This endpoint returns only the total for one period. For historical trends, use 
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -11866,15 +11880,17 @@ This endpoint also has a newer version with the same parameters and response fie
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 ###### Use This Endpoint with AI
 
@@ -12103,7 +12119,7 @@ Both versions have the same parameters and response fields. v1 gives a change in
               "default": "1d"
             },
             "required": true,
-            "description": "Data interval, e.g., `4h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Data interval, e.g., `4h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "example": "4h"
           },
           {
@@ -12156,7 +12172,7 @@ Both versions have the same parameters and response fields. v1 gives a change in
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -12199,15 +12215,17 @@ This endpoint has the same parameters and response fields as [Net Long/Short Pos
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 ###### Use This Endpoint with AI
 
@@ -12435,7 +12453,7 @@ Both versions have the same parameters and response fields. In v2, net long and 
               "type": "string",
               "default": "1d"
             },
-            "description": "Data interval, e.g., `4h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Data interval, e.g., `4h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "required": true,
             "example": "4h"
           },
@@ -23474,7 +23492,7 @@ A footprint chart breaks down buy and sell volume by price range, which suits lo
 
 
 ---
-updatedAt: 2026-10-23T03:16:35.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -23513,15 +23531,17 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 ###### Use This Endpoint with AI
 
@@ -23736,7 +23756,7 @@ Use this endpoint to see the order flow on a specific platform; to see the buyin
               "default": "1d"
             },
             "required": true,
-            "description": "Data interval, e.g., `1h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Data interval, e.g., `1h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "example": "1h"
           },
           {
@@ -23798,7 +23818,7 @@ Use this endpoint to see the order flow on a specific platform; to see the buyin
 
 
 ---
-updatedAt: 2026-10-23T03:16:35.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -23837,15 +23857,17 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 ###### Use This Endpoint with AI
 
@@ -24059,7 +24081,7 @@ If futures CVD rises while spot CVD stays flat, the move is mainly driven by lev
               "type": "string",
               "default": "1d"
             },
-            "description": "Data interval, e.g., `1h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Data interval, e.g., `1h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "required": true,
             "example": "1h"
           },
@@ -31408,7 +31430,7 @@ A spot footprint chart reflects actual buying and selling of the coin itself; a 
 
 
 ---
-updatedAt: 2026-10-23T03:16:35.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -31449,15 +31471,17 @@ If an interval is missing taker buy or taker sell data, it is counted as 0, so a
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 ###### Use This Endpoint with AI
 
@@ -31672,7 +31696,7 @@ Align this endpoint with the futures endpoint [Cumulative Volume Delta (CVD)](ht
               "default": "1d"
             },
             "required": true,
-            "description": "Data interval, required, e.g., `1h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Data interval, required, e.g., `1h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "example": "1h"
           },
           {
@@ -31734,7 +31758,7 @@ Align this endpoint with the futures endpoint [Cumulative Volume Delta (CVD)](ht
 
 
 ---
-updatedAt: 2026-10-23T03:16:35.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -31775,15 +31799,17 @@ If an interval is missing taker buy or taker sell data, it is counted as 0, so a
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 ###### Use This Endpoint with AI
 
@@ -31997,7 +32023,7 @@ If futures CVD rises while spot CVD stays flat, the move is mainly driven by lev
               "type": "string",
               "default": "1d"
             },
-            "description": "Data interval, required, e.g., `1h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Data interval, required, e.g., `1h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "required": true,
             "example": "1h"
           },
@@ -34459,7 +34485,7 @@ Use [Options Exchange Volume History](https://docs.coinglass.com/reference/excha
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T01:27:22.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -34556,7 +34582,7 @@ This endpoint provides data through the REST API. Use the prompts above to have 
 </Accordion>
 
 <Accordion title="How much time does one response cover?" icon="fa-circle-question">
-  This endpoint has no time parameters and returns the full history at once. With no parameters passed, it returns 2295 data points starting from 2020-06-24; the first two data points are 1 day apart, and the response body is about 320 KB, so caching it on the server side is recommended.
+  This endpoint has no time parameters and returns the full history at once. With no parameters passed, it returns 2295 data points starting from 2020-06-24; the first two data points are 1 day apart, and caching it on the server side is recommended.
 </Accordion>
 
 <Accordion title="Why does price_list contain null?" icon="fa-circle-question">
@@ -43507,7 +43533,7 @@ This endpoint returns only current values. For the historical trend, use [Pair R
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -43548,15 +43574,17 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 The length of history you can query differs by API plan; if `start_time` is earlier than the range you can query, it is automatically changed to the earliest time available. For how far back each interval's history can be queried, see [Intervals](https://docs.coinglass.com/reference/intervals).
 
@@ -43689,7 +43717,7 @@ Use [Coin RSI List](https://docs.coinglass.com/reference/futures-rsi-list), whic
             "name": "interval",
             "in": "query",
             "required": true,
-            "description": "Candlestick interval; the indicator is calculated from price candles of this interval, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Candlestick interval; the indicator is calculated from price candles of this interval, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "schema": {
               "type": "string",
               "default": "1d"
@@ -43856,7 +43884,7 @@ Use [Coin RSI List](https://docs.coinglass.com/reference/futures-rsi-list), whic
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -43893,15 +43921,17 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 Different API plans can query different lengths of history; if `start_time` is earlier than the range you can query, it is automatically changed to the earliest time available. For how far back each interval's history can be queried, see [Intervals](https://docs.coinglass.com/reference/intervals).
 
@@ -44034,7 +44064,7 @@ Common ones are MA7, MA25 and MA99 (often seen on exchange candlestick charts), 
             "name": "interval",
             "in": "query",
             "required": true,
-            "description": "Candlestick interval; the indicator is calculated from price candles of this interval, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Candlestick interval; the indicator is calculated from price candles of this interval, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "schema": {
               "type": "string",
               "default": "1d"
@@ -44491,7 +44521,7 @@ This endpoint returns only current values. For the historical trend, use [Moving
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -44532,15 +44562,17 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 Different API plans can query different lengths of history; if `start_time` is earlier than the range you can query, it is automatically changed to the earliest time available. For how far back each interval's history can be queried, see [Intervals](https://docs.coinglass.com/reference/intervals).
 
@@ -44674,7 +44706,7 @@ Use [Coin Exponential Moving Average List (EMA)](https://docs.coinglass.com/refe
             "name": "interval",
             "in": "query",
             "required": true,
-            "description": "Candlestick interval used to calculate the indicator, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Candlestick interval used to calculate the indicator, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "schema": {
               "type": "string",
               "default": "1d"
@@ -45133,7 +45165,7 @@ When shorter-interval moving averages sit above longer-interval ones in order (e
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -45176,15 +45208,17 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 Different API plans can query different lengths of history; if `start_time` is earlier than the range you can query, it is automatically changed to the earliest time available. For how far back each interval's history can be queried, see [Intervals](https://docs.coinglass.com/reference/intervals).
 
@@ -45318,7 +45352,7 @@ Not necessarily. In a strong rally, the price may keep moving along the upper ba
             "name": "interval",
             "in": "query",
             "required": true,
-            "description": "Candlestick interval used to calculate the indicator, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Candlestick interval used to calculate the indicator, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "schema": {
               "type": "string",
               "default": "1d"
@@ -45510,7 +45544,7 @@ Not necessarily. In a strong rally, the price may keep moving along the upper ba
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -45553,15 +45587,17 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 Different API plans can query different lengths of history; if `start_time` is earlier than the range you can query, it is automatically changed to the earliest time available. For how far back each interval's history can be queried, see [Intervals](https://docs.coinglass.com/reference/intervals).
 
@@ -45694,7 +45730,7 @@ Use [Coin MACD List](https://docs.coinglass.com/reference/futures-macd-list), wh
             "name": "interval",
             "in": "query",
             "required": true,
-            "description": "Candlestick interval; the indicator is calculated from price candles of this interval, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Candlestick interval; the indicator is calculated from price candles of this interval, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "schema": {
               "type": "string",
               "default": "1d"
@@ -46236,7 +46272,7 @@ This endpoint returns only current values. For the historical trend and the hist
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -46281,15 +46317,17 @@ Available on all API plans: <PlanBadge plan="Hobbyist" /> <PlanBadge plan="Start
 
 ###### API Plans
 
-**All API plans can call this endpoint**. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ✅ Yes  |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ✅ Yes                           | `4h`, `6h`, `8h`, `12h`, `1d`, `1w`                        |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 ###### Use This Endpoint with AI
 
@@ -46514,7 +46552,7 @@ Perpetual futures use the funding rate to pull the futures price toward the spot
             "name": "interval",
             "in": "query",
             "required": true,
-            "description": "Data interval, e.g., `1h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Data interval, e.g., `1h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: Hobbyist starts at `4h`, Startup at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "schema": {
               "type": "string",
               "default": "1d"
@@ -46576,7 +46614,7 @@ Perpetual futures use the funding rate to pull the futures price toward the spot
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -46613,15 +46651,17 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 For how much historical data each interval can query, see [Intervals](https://docs.coinglass.com/reference/intervals).
 
@@ -46821,7 +46861,7 @@ Query in segments with `start_time` and `end_time`, then deduplicate by `time`, 
             "name": "interval",
             "in": "query",
             "required": true,
-            "description": "Data interval, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Data interval, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "schema": {
               "type": "string",
               "default": "1d"
@@ -47340,7 +47380,7 @@ Use [Pair Price OHLC History](https://docs.coinglass.com/reference/price-ohlc-hi
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -47377,15 +47417,17 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 Different API plans can query different lengths of history; if `start_time` is earlier than the range you can query, it is automatically changed to the earliest time available. For how far back each interval's history can be queried, see [Intervals](https://docs.coinglass.com/reference/intervals).
 
@@ -47587,7 +47629,7 @@ Use [Coin Average True Range List (ATR)](https://docs.coinglass.com/reference/fu
               "type": "string",
               "default": "1d"
             },
-            "description": "Candlestick interval used to calculate the indicator, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Candlestick interval used to calculate the indicator, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "required": true,
             "example": "1d"
           },
@@ -47936,7 +47978,7 @@ ATR is measured in price, so BTC's ATR is naturally much larger than that of low
 
 
 ---
-updatedAt: 2026-10-30T04:46:57.000Z
+updatedAt: 2026-11-11T01:27:22.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -47974,15 +48016,17 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 ###### API Plans
 
-Only the API plans marked Yes in the table below can call this endpoint. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ❌ No   |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ❌ No                            | —                                                          |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 The length of history you can query differs by API plan; if `start_time` is earlier than the range you can query, it is automatically changed to the earliest time available. For how far back each interval's history can be queried, see [Intervals](https://docs.coinglass.com/reference/intervals).
 
@@ -48029,7 +48073,7 @@ This endpoint provides data through the REST API. Use the prompts above to have 
 </Accordion>
 
 <Accordion title="What is the maximum value of td_buy_count?" icon="fa-circle-question">
-  Valid counts are 1–9. A count stays at 9 while the condition continues and resets when the direction changes or the compared closes are equal. Treat 10–13 in an older response as unavailable, not as another stage.
+  Valid counts are 1–9. A count stays at 9 while the condition continues and resets when the direction changes or the compared closes are equal. Treat anomalous counts of 10–13 in a response as unavailable, not as another stage.
 </Accordion>
 
 <Accordion title="What should I pass as symbol?" icon="fa-circle-question">
@@ -48196,7 +48240,7 @@ Use [Coin TD Sequential List](https://docs.coinglass.com/reference/futures-td-li
               "type": "string",
               "default": "1d"
             },
-            "description": "Candlestick interval; the indicator is calculated from price candles of this interval, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Candlestick interval; the indicator is calculated from price candles of this interval, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: this endpoint is not available on Hobbyist; Startup starts at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "required": true,
             "example": "1d"
           },
@@ -48537,7 +48581,7 @@ This endpoint returns only current values. For history, use [TD Sequential Indic
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -48581,15 +48625,17 @@ Available on all API plans: <PlanBadge plan="Hobbyist" /> <PlanBadge plan="Start
 
 ###### API Plans
 
-**All API plans can call this endpoint**. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ✅ Yes  |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ✅ Yes                           | `4h`, `6h`, `8h`, `12h`, `1d`, `1w`                        |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 ###### Use This Endpoint with AI
 
@@ -48698,7 +48744,7 @@ The premium reflects differences in supply and demand between markets. A price r
             "name": "interval",
             "in": "query",
             "required": true,
-            "description": "Data interval; required, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.",
+            "description": "Data interval; required, e.g., `1d`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`.\n\nPlan interval limits: Hobbyist starts at `4h`, Startup at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "schema": {
               "type": "string",
               "default": "1d"
@@ -49191,7 +49237,7 @@ This endpoint gives position quantities in spot margin trading, in coins; the lo
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T00:36:10.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -49230,15 +49276,17 @@ Available on all API plans: <PlanBadge plan="Hobbyist" /> <PlanBadge plan="Start
 
 ###### API Plans
 
-**All API plans can call this endpoint**. For the price of each plan, see [API Plans](https://www.coinglass.com/pricing).
+Endpoint access and available intervals are listed below. See [API Plans](https://www.coinglass.com/pricing) for pricing.
 
-| API Plan     | Access |
-| :----------- | :----- |
-| Hobbyist     | ✅ Yes  |
-| Startup      | ✅ Yes  |
-| Standard     | ✅ Yes  |
-| Professional | ✅ Yes  |
-| Enterprise   | ✅ Yes  |
+| API Plan     | Access                          | Available intervals (`interval`)                           |
+| :----------- | :------------------------------ | :--------------------------------------------------------- |
+| Hobbyist     | ✅ Yes                           | `4h`, `6h`, `8h`, `12h`, `1d`, `1w`                        |
+| Startup      | ✅ Yes                           | `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`     |
+| Standard     | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Professional | ✅ Yes                           | All intervals supported by this endpoint, starting at `1m` |
+| Enterprise   | As agreed in your authorization | As agreed in your authorization                            |
+
+Choose only values listed in this page’s `interval` parameter; an arbitrary value above the minimum is not necessarily supported. These restrictions concern sampling or calculation intervals, not update frequency or available history length.
 
 ###### Use This Endpoint with AI
 
@@ -49369,7 +49417,7 @@ The borrow interest rate is the borrowing cost of spot margin trading; the fundi
             "name": "interval",
             "in": "query",
             "required": true,
-            "description": "Data interval; required, e.g., `1h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`. `interval` only determines how often a data point is taken; it does not change what the rate means (it is always a daily rate).",
+            "description": "Data interval; required, e.g., `1h`. Options: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `8h`, `12h`, `1d`, `1w`. `interval` only determines how often a data point is taken; it does not change what the rate means (it is always a daily rate).\n\nPlan interval limits: Hobbyist starts at `4h`, Startup at `30m`, and Standard and Professional at `1m`; Enterprise follows your actual authorization. Only intervals supported by this endpoint are available.",
             "schema": {
               "type": "string",
               "default": "1d"
@@ -50023,7 +50071,7 @@ After a halving, the number of new bitcoins issued each day is cut in half. If t
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T01:27:22.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -50042,7 +50090,7 @@ Available on all API plans: <PlanBadge plan="Hobbyist" /> <PlanBadge plan="Start
 
 ###### Response Data
 
-`data` is an array; each element is one day of data, sorted by date from oldest to newest, starting from 2010-08-18 and running up to the date on which `next_halving` next reaches `0` (2028-05-04 when called on 2026-10-22). Dates that do not have a price yet (the day of the call and later) only have `timestamp` and `next_halving` and do not return the `price` field, so check whether it exists before reading it. The example lists only the earliest day, the most recent day with a price and the day after it. This endpoint has no request parameters and returns the full history on every call.
+`data` is an array; each element is one day of data, sorted by date from oldest to newest, starting from 2010-08-18 and running up to the date on which `next_halving` next reaches `0` (2028-05-04 when called on 2026-10-22). Records for the day of the call may also contain `price`, depending on whether price data has been updated. Records without an available price, including future dates, contain only `timestamp` and `next_halving` and omit `price`; check for the field before reading it. The example lists only the earliest day, the most recent day with a price and the day after it. This endpoint has no request parameters and returns the full history on every call.
 
 `200` · application/json · See the response example in the right panel.
 
@@ -50052,7 +50100,7 @@ Available on all API plans: <PlanBadge plan="Hobbyist" /> <PlanBadge plan="Start
 | `msg`                 | string          | No              | Result message; not returned by this endpoint on success                                                                                                                                                           |
 | `data`                | array of object | Yes             | Daily data, sorted by date from oldest to newest                                                                                                                                                                   |
 | `data[].timestamp`    | integer (int64) | Yes             | Date, timestamp in milliseconds of 00:00 UTC on that day                                                                                                                                                           |
-| `data[].price`        | number          | No              | Bitcoin price for the day, in USD; this field is not returned for the day of the call and later dates                                                                                                              |
+| `data[].price`        | number          | No              | Bitcoin price for the day, in USD; returned when price data is available, which may include the day of the call; omitted for records without an available price                                                    |
 | `data[].next_halving` | integer         | Yes             | Number of days until the next halving as given by the endpoint; after counting down to `0` it starts counting again; the dates on which it is `0` do not exactly match bitcoin’s actual halving dates; see the FAQ |
 
 ###### API Plans
@@ -50113,7 +50161,7 @@ This endpoint provides data through the REST API. Use the prompts above to have 
 </Accordion>
 
 <Accordion title="Why do the most recent records have no price?" icon="fa-circle-question">
-  The data runs up to the date on which `next_halving` next reaches `0`, and dates that have not yet arrived have no price. For the day of the call and later dates, only `timestamp` and `next_halving` are returned, without the `price` field. Before calculating with prices or plotting, filter out the records without `price` first.
+  The data includes future dates, and records without an available price omit `price`. A record for the day of the call may already have a price, so the date alone does not determine availability. Before calculating or plotting, check for the field and use only records with a price.
 </Accordion>
 
 <Accordion title="Is the timestamp in seconds or milliseconds?" icon="fa-circle-question">
@@ -50226,7 +50274,7 @@ The model considers only supply, not demand, interest rates, regulation or other
                           },
                           "price": {
                             "type": "number",
-                            "description": "Bitcoin price for the day, in USD; this field is not returned for the day of the call and later dates"
+                            "description": "Bitcoin price for the day, in USD; returned when price data is available, which may include the day of the call; omitted for records without an available price"
                           },
                           "next_halving": {
                             "type": "integer",
@@ -57229,7 +57277,7 @@ US M2 reflects the supply of only one currency, the US dollar; this endpoint ret
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T01:27:22.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -57248,7 +57296,7 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 ###### Response Data
 
-`data` is an array; each element is one date's data, and `timestamp` is the millisecond timestamp of 00:00 (UTC) on that day. This endpoint has no request parameters and returns the full history at once: as of 2026-10-20, there are 1641 records in total, and the first is the earliest data point (2013-05-01). The data points are not daily; for example, the earliest few are 3 days apart. The example on the right keeps only the first 2.
+`data` is an array; each element is one date's data, and `timestamp` is the millisecond timestamp of 00:00 (UTC) on that day. This endpoint has no request parameters and returns the full history at once: the first record is the earliest data point (2013-05-01). The data points are not daily; for example, the earliest few are 3 days apart. The example on the right keeps only the first 2.
 
 > 📘 `bitcoin_dominance` Is Already a Percentage
 >
@@ -57262,7 +57310,7 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 | `msg`                      | string          | No              | Result message; not returned on success                                                        |
 | `data`                     | array of object | Yes             | Array of data points; each element is one date                                                 |
 | `data[].timestamp`         | integer (int64) | Yes             | Data date, timestamp in milliseconds (UTC), at 00:00 of that day                               |
-| `data[].price`             | number          | No              | Bitcoin price, in USD; 1 of the 1641 records does not have this field                          |
+| `data[].price`             | number          | No              | Bitcoin price, in USD; this field may be missing from some records                             |
 | `data[].bitcoin_dominance` | number          | Yes             | Bitcoin dominance, in %, already a percentage value; values include both integers and decimals |
 | `data[].market_cap`        | number          | Yes             | Bitcoin market cap, in USD                                                                     |
 
@@ -57321,7 +57369,7 @@ This endpoint provides data through the REST API. Use the prompts above to have 
 </Accordion>
 
 <Accordion title="Why is the data not one point per day?" icon="fa-circle-question">
-  There are 1641 records in total, starting from 2013-05-01, and the earliest few are 3 days apart, so the data points are not daily. When merging with other daily data, align by `timestamp` and do not assume the dates are consecutive.
+  The earliest record is from 2013-05-01, and the earliest few are 3 days apart, so the data points are not daily. When merging with other daily data, align by `timestamp` and do not assume the dates are consecutive.
 </Accordion>
 
 <Accordion title="Is market_cap Bitcoin's market cap or the market cap of the whole market?" icon="fa-circle-question">
@@ -57329,7 +57377,7 @@ This endpoint provides data through the REST API. Use the prompts above to have 
 </Accordion>
 
 <Accordion title="Is the price field always present?" icon="fa-circle-question">
-  Not necessarily. 1 of the 1641 data points has no `price`, so check whether the field exists before reading it. This endpoint has no parameters and returns the full history each time (the response is about 190 KB).
+  Some records may omit `price`. Check for the field before reading it, and skip price calculations or plotting for records without it; do not replace a missing price with 0. This endpoint has no parameters and returns the full history each time.
 </Accordion>
 
 ###### Learn More: Bitcoin Dominance
@@ -57431,7 +57479,7 @@ Both are used to observe the relative strength of Bitcoin and altcoins: Bitcoin 
                           },
                           "price": {
                             "type": "number",
-                            "description": "Bitcoin price, in USD; 1 of the 1641 records does not have this field"
+                            "description": "Bitcoin price, in USD; this field may be missing from some records"
                           },
                           "bitcoin_dominance": {
                             "type": "number",
@@ -57477,7 +57525,7 @@ Both are used to observe the relative strength of Bitcoin and altcoins: Bitcoin 
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-11-11T01:31:13.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -57498,9 +57546,9 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 `data` is an array; each element is one exchange. This endpoint has no request parameters and returns all tracked exchanges every time (14 as of 2026-10-20).
 
-> 📘 `balance_change_usd_7d` is currently the total asset valuation from 7 days ago
+> ⚠️ Inconsistent response semantics for `balance_change_usd_7d`
 >
-> The field name suggests a change amount, but it currently returns the USD valuation of total assets from 7 days ago, of the same order of magnitude as `balance_usd` (e.g., `167512534870.25` for Binance). When you need the 7-day change in valuation, calculate it as `balance_usd − balance_change_usd_7d`; `balance_change_usd_24h` is the 24-hour change amount and can be used directly.
+> The same request can currently return either the change in USD asset valuation over the past 7 days or the total USD asset valuation from 7 days ago. The field name and sign do not reliably distinguish these meanings. Neither using the value directly nor always subtracting it from `balance_usd` is safe for all responses. Until the backend confirms and unifies the response semantics, mark this 7-day metric as unavailable and retain the raw response for investigation. The example on the right uses the change-amount format; it does not imply that all responses have been unified.
 
 > 📘 `average_leverage` is not users' leverage multiple
 >
@@ -57508,21 +57556,21 @@ Available on these API plans: <PlanBadge plan="Startup" /> <PlanBadge plan="Stan
 
 `200` · application/json · See the response example in the right panel.
 
-| Field                           | Type            | Always Returned | Description                                                                                                                                                                                                                                                                       |
-| :------------------------------ | :-------------- | :-------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `code`                          | string          | Yes             | Business status code; `"0"` means success                                                                                                                                                                                                                                         |
-| `msg`                           | string          | No              | Result message; may be omitted on success                                                                                                                                                                                                                                         |
-| `data`                          | array of object | Yes             | List of exchanges; each element is one exchange                                                                                                                                                                                                                                   |
-| `data[].exchange_name`          | string          | Yes             | Exchange name, e.g., `Binance`, `OKX`                                                                                                                                                                                                                                             |
-| `data[].exchange_logo_url`      | string          | Yes             | Image URL of the exchange logo                                                                                                                                                                                                                                                    |
-| `data[].balance_usd`            | number          | Yes             | USD valuation of the exchange's total assets                                                                                                                                                                                                                                      |
-| `data[].balance_change_usd_24h` | number          | Yes             | Change in the USD valuation of on-chain assets over the past 24 hours, in USD; a negative value means a decrease; the change in valuation is affected by both coin prices and capital flows                                                                                       |
-| `data[].balance_change_usd_7d`  | number          | Yes             | USD valuation of total assets from 7 days ago, in USD. The field name suggests a change amount, but it currently returns the valuation from 7 days ago, not a change amount; calculate the 7-day change in valuation as `balance_usd − balance_change_usd_7d`; see the note above |
-| `data[].inflow_usd_24h`         | number          | Yes             | Inflow over the past 24 hours, in USD                                                                                                                                                                                                                                             |
-| `data[].inflow_usd_7d`          | number          | Yes             | Inflow over the past 7 days, in USD; can be negative                                                                                                                                                                                                                              |
-| `data[].open_interest`          | number          | Yes             | The exchange's futures open interest (outstanding contracts)                                                                                                                                                                                                                      |
-| `data[].average_leverage`       | number          | Yes             | Average leverage; equals `open_interest ÷ balance_usd`; see the note above                                                                                                                                                                                                        |
-| `data[].volume_usd`             | number          | Yes             | Trading volume, in USD                                                                                                                                                                                                                                                            |
+| Field                           | Type            | Always Returned | Description                                                                                                                                                                                 |
+| :------------------------------ | :-------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `code`                          | string          | Yes             | Business status code; `"0"` means success                                                                                                                                                   |
+| `msg`                           | string          | No              | Result message; may be omitted on success                                                                                                                                                   |
+| `data`                          | array of object | Yes             | List of exchanges; each element is one exchange                                                                                                                                             |
+| `data[].exchange_name`          | string          | Yes             | Exchange name, e.g., `Binance`, `OKX`                                                                                                                                                       |
+| `data[].exchange_logo_url`      | string          | Yes             | Image URL of the exchange logo                                                                                                                                                              |
+| `data[].balance_usd`            | number          | Yes             | USD valuation of the exchange's total assets                                                                                                                                                |
+| `data[].balance_change_usd_24h` | number          | Yes             | Change in the USD valuation of on-chain assets over the past 24 hours, in USD; a negative value means a decrease; the change in valuation is affected by both coin prices and capital flows |
+| `data[].balance_change_usd_7d`  | number          | Yes             | 7-day asset valuation field, in USD; responses currently mix a change amount and a valuation from 7 days ago, so no single change calculation is safe for all responses; see the note above |
+| `data[].inflow_usd_24h`         | number          | Yes             | Inflow over the past 24 hours, in USD                                                                                                                                                       |
+| `data[].inflow_usd_7d`          | number          | Yes             | Inflow over the past 7 days, in USD; can be negative                                                                                                                                        |
+| `data[].open_interest`          | number          | Yes             | The exchange's futures open interest (outstanding contracts)                                                                                                                                |
+| `data[].average_leverage`       | number          | Yes             | Average leverage; equals `open_interest ÷ balance_usd`; see the note above                                                                                                                  |
+| `data[].volume_usd`             | number          | Yes             | Trading volume, in USD                                                                                                                                                                      |
 
 ###### API Plans
 
@@ -57575,15 +57623,15 @@ This endpoint provides data through the REST API. Use the prompts above to have 
 ###### FAQ
 
 <Accordion title="Is average_leverage users' leverage multiple?" icon="fa-circle-question">
-  No. It equals `open_interest ÷ balance_usd` (rounded to 4 decimal places): the ratio of futures open interest to total assets for the exchange as a whole, e.g., `0.2038` for Binance.
+  No. It equals `open_interest ÷ balance_usd` (rounded to 4 decimal places): the ratio of futures open interest to total assets for the exchange as a whole, e.g., `0.2183` for Binance.
 </Accordion>
 
-<Accordion title="Why are balance_change_usd_7d and balance_usd about the same size?" icon="fa-circle-question">
-  Because this field currently returns the USD valuation of total assets from 7 days ago, not a change amount. For example, Binance's `balance_usd` is `164246181241.61` and its `balance_change_usd_7d` is `167512534870.25`; the difference between the two, about −$3.27 billion, is the 7-day change in valuation.
+<Accordion title="Can balance_change_usd_7d be used directly as a change amount?" icon="fa-circle-question">
+  Not consistently at present. The same request has returned both a 7-day change amount and the valuation from 7 days ago. Using it directly or always subtracting it will produce an incorrect result for one of these formats. Do not choose an algorithm based on the sign. Retain the raw value and mark the metric as unavailable until the backend confirms the semantics.
 </Accordion>
 
 <Accordion title="What is the difference between asset changes and inflows?" icon="fa-circle-question">
-  `balance_change_usd_24h`, and the 7-day change calculated as `balance_usd − balance_change_usd_7d`, are changes in the USD valuation of on-chain assets and are affected by both coin price moves and capital flows; `inflow_usd_24h` and `inflow_usd_7d` are inflow amounts and reflect only capital flows. So when coin prices fall, the asset valuation can drop even if there are inflows.
+  Changes in USD asset valuation reflect both coin price moves and capital flows, while inflow fields reflect capital flows; they are not interchangeable. `balance_change_usd_24h` is the 24-hour valuation change. The current response semantics of `balance_change_usd_7d` are inconsistent, so it cannot be treated uniformly as the 7-day valuation change.
 </Accordion>
 
 <Accordion title="Can I query just one exchange?" icon="fa-circle-question">
@@ -57650,26 +57698,26 @@ The higher the ratio, the larger the futures open interest on the platform relat
                         {
                           "exchange_name": "Binance",
                           "exchange_logo_url": "https://cdn.coinglasscdn.com/static/exchanges/270.png",
-                          "balance_usd": 164246181241.61,
-                          "balance_change_usd_24h": -567362666.37,
-                          "balance_change_usd_7d": 167512534870.25,
-                          "inflow_usd_24h": 345162965.861804,
-                          "inflow_usd_7d": 1535534341.116415,
-                          "open_interest": 33466107397,
-                          "average_leverage": 0.2038,
-                          "volume_usd": 56555439654
+                          "balance_usd": 142121238106.29,
+                          "balance_change_usd_24h": 428772093.67,
+                          "balance_change_usd_7d": -12123024951.79,
+                          "inflow_usd_24h": -242022044.254495,
+                          "inflow_usd_7d": 3166290385.324763,
+                          "open_interest": 31030929281,
+                          "average_leverage": 0.2183,
+                          "volume_usd": 57614916577
                         },
                         {
                           "exchange_name": "OKX",
                           "exchange_logo_url": "https://cdn.coinglasscdn.com/static/exchanges/okx2.png",
-                          "balance_usd": 31942752932.64,
-                          "balance_change_usd_24h": -150897325.54,
-                          "balance_change_usd_7d": 32635129572.58,
-                          "inflow_usd_24h": 2640219.6335236677,
-                          "inflow_usd_7d": -185483481.61049932,
-                          "open_interest": 7789806468,
-                          "average_leverage": 0.2439,
-                          "volume_usd": 19322097872
+                          "balance_usd": 30598942321.81,
+                          "balance_change_usd_24h": 130050327.38,
+                          "balance_change_usd_7d": -638644899.11,
+                          "inflow_usd_24h": 49519437.96390578,
+                          "inflow_usd_7d": -11305454.280486891,
+                          "open_interest": 8140636695,
+                          "average_leverage": 0.266,
+                          "volume_usd": 19560136883
                         }
                       ]
                     }
@@ -57712,7 +57760,7 @@ The higher the ratio, the larger the futures open interest on the platform relat
                           },
                           "balance_change_usd_7d": {
                             "type": "number",
-                            "description": "USD valuation of total assets from 7 days ago, in USD. The field name suggests a change amount, but it currently returns the valuation from 7 days ago, not a change amount; calculate the 7-day change in valuation as balance_usd − balance_change_usd_7d; see the note above"
+                            "description": "7-day asset valuation field, in USD; responses currently mix a change amount and a valuation from 7 days ago, so no single change calculation is safe for all responses; see the note above"
                           },
                           "inflow_usd_24h": {
                             "type": "number",
