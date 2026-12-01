@@ -7,6 +7,7 @@ CoinGlass API 文档监控系统
 import json
 import hashlib
 import logging
+import math
 import re
 import subprocess
 import sys
@@ -14,6 +15,8 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from http.client import HTTPException
 from pathlib import Path
 from typing import Optional
 from urllib.request import urlopen, Request
@@ -121,6 +124,66 @@ def dated_full_docs_file(generated_at: Optional[datetime] = None) -> Path:
     return DOCS_DIR / f"{timestamp}_coinglass_api_v4_docs.md"
 
 
+TRANSIENT_HTTP_STATUSES = frozenset({408, 425, 429, 500, 502, 503, 504})
+NETWORK_ERRORS = (URLError, TimeoutError, OSError, HTTPException, UnicodeDecodeError)
+MAX_RETRY_AFTER_SECONDS = 60.0
+
+
+def _read_http_error_body(err: HTTPError) -> bytes:
+    """Safely read and close an HTTPError stream without raising secondary errors."""
+    body = b""
+    try:
+        raw = err.read()
+        if isinstance(raw, bytes):
+            body = raw
+    except Exception:
+        body = b""
+    finally:
+        try:
+            err.close()
+        except Exception:
+            pass
+    return body
+
+
+def _parse_retry_after(
+    headers,
+    body_bytes: bytes = b"",
+    default_delay: float = 2.0,
+    max_delay: float = MAX_RETRY_AFTER_SECONDS,
+) -> float:
+    """Parse HTTP Retry-After header (seconds or HTTP-date) or JSON retry_after body."""
+    if headers is not None:
+        raw_header = headers.get("Retry-After") or headers.get("X-RateLimit-Reset-After")
+        if raw_header:
+            text = str(raw_header).strip()
+            try:
+                parsed = float(text)
+                if math.isfinite(parsed) and parsed >= 0:
+                    return min(parsed, max_delay)
+            except ValueError:
+                try:
+                    retry_dt = parsedate_to_datetime(text)
+                    if retry_dt.tzinfo is None:
+                        retry_dt = retry_dt.replace(tzinfo=timezone.utc)
+                    delta = (retry_dt - datetime.now(timezone.utc)).total_seconds()
+                    return min(max(0.0, delta), max_delay)
+                except (TypeError, ValueError, OverflowError):
+                    pass
+
+    if body_bytes:
+        try:
+            payload = json.loads(body_bytes.decode("utf-8", errors="ignore"))
+            if isinstance(payload, dict) and "retry_after" in payload:
+                parsed = float(payload["retry_after"])
+                if math.isfinite(parsed) and parsed >= 0:
+                    return min(parsed, max_delay)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            pass
+
+    return max(0.0, float(default_delay))
+
+
 def fetch_url(
     url: str,
     timeout: int = 30,
@@ -132,10 +195,9 @@ def fetch_url(
     """获取 URL 内容"""
     config = load_config()
     timeout = int(config.get("request_timeout_seconds", timeout))
-    retries = int(config.get("request_retries", 3) if retries is None else retries)
+    retries = max(0, int(config.get("request_retries", 3) if retries is None else retries))
     retry_delay = float(config.get("request_retry_delay_seconds", 2) if retry_delay is None else retry_delay)
     backoff_factor = float(config.get("request_backoff_factor", 2) if backoff_factor is None else backoff_factor)
-    transient_statuses = {408, 425, 429, 500, 502, 503, 504}
     attempts = max(1, retries + 1)
     last_error = None
 
@@ -153,17 +215,17 @@ def fetch_url(
                 return response.read().decode('utf-8')
         except HTTPError as e:
             last_error = e
-            should_retry = e.code in transient_statuses and attempt < attempts
+            body = _read_http_error_body(e)
+            should_retry = e.code in TRANSIENT_HTTP_STATUSES and attempt < attempts
             if not should_retry:
                 logger.error(f"Failed to fetch {url}: HTTP {e.code} {e.reason}")
                 return None
 
-            retry_after = e.headers.get("Retry-After")
-            delay = float(retry_after) if retry_after and retry_after.isdigit() else retry_delay
+            delay = _parse_retry_after(e.headers, body, default_delay=retry_delay)
             logger.warning(f"Fetch failed for {url}: HTTP {e.code}; retrying in {delay:g}s ({attempt}/{retries})")
             time.sleep(delay)
             retry_delay *= backoff_factor
-        except (URLError, TimeoutError) as e:
+        except NETWORK_ERRORS as e:
             last_error = e
             if attempt >= attempts:
                 break
@@ -251,6 +313,14 @@ def fetch_nav_urls_html() -> list[str]:
     return urls
 
 
+def _close_agent_browser():
+    """Best-effort cleanup for agent-browser without raising if binary is missing."""
+    try:
+        subprocess.run(['agent-browser', 'close'], capture_output=True, timeout=10)
+    except Exception:
+        pass
+
+
 def fetch_nav_urls_browser() -> list[str]:
     """使用 agent-browser 获取导航 URL（完整但较慢）"""
     config = load_config()
@@ -258,6 +328,7 @@ def fetch_nav_urls_browser() -> list[str]:
     start_url = f"{base_url}/reference/getting-started-with-your-api"
 
     logger.info("Using agent-browser to fetch navigation URLs...")
+    browser_opened = False
 
     try:
         # 打开页面
@@ -268,6 +339,7 @@ def fetch_nav_urls_browser() -> list[str]:
         if result.returncode != 0:
             logger.error(f"agent-browser open failed: {result.stderr}")
             return []
+        browser_opened = True
 
         # 等待页面加载
         time.sleep(2)
@@ -304,8 +376,8 @@ def fetch_nav_urls_browser() -> list[str]:
             capture_output=True, text=True, timeout=30
         )
 
-        # 关闭浏览器
-        subprocess.run(['agent-browser', 'close'], capture_output=True, timeout=10)
+        _close_agent_browser()
+        browser_opened = False
 
         if result.returncode != 0:
             logger.error(f"agent-browser eval failed: {result.stderr}")
@@ -332,11 +404,13 @@ def fetch_nav_urls_browser() -> list[str]:
 
     except subprocess.TimeoutExpired:
         logger.error("agent-browser timed out")
-        subprocess.run(['agent-browser', 'close'], capture_output=True, timeout=10)
+        if browser_opened:
+            _close_agent_browser()
         return []
     except Exception as e:
         logger.error(f"agent-browser error: {e}")
-        subprocess.run(['agent-browser', 'close'], capture_output=True, timeout=10)
+        if browser_opened:
+            _close_agent_browser()
         return []
 
 
@@ -386,7 +460,11 @@ def fetch_content_md5(href: str) -> Optional[tuple[str, str]]:
     config = load_config()
     base_url = config['base_url'].rstrip('/')
     url = f"{base_url}{href}.md"
-    content = fetch_url(url, accept="text/markdown,text/plain,*/*")
+    try:
+        content = fetch_url(url, accept="text/markdown,text/plain,*/*")
+    except (HTTPError, *NETWORK_ERRORS) as e:
+        logger.error(f"Failed to fetch content for {href}: {e}")
+        return None
 
     if not content:
         return None
@@ -549,12 +627,12 @@ def send_alert_notification(title: str, description: str, fields: list[dict], co
     }
 
     try:
-        status = post_discord_payload(webhook_url, {"embeds": [embed]})
+        status = post_discord_payload(webhook_url, {"embeds": [embed]}, config=config)
         if status in [200, 204]:
             logger.info("Discord alert sent successfully")
             return True
         logger.error(f"Discord alert failed: {status}")
-    except URLError as e:
+    except (HTTPError, *NETWORK_ERRORS) as e:
         logger.error(f"Failed to send Discord alert: {e}")
 
     return False
@@ -569,7 +647,7 @@ def abort_check(reason: str, config: dict, dry_run: bool, fields: Optional[list[
         logger.info("Dry run: not sending Discord alert")
         return
 
-    alert_fields = fields or []
+    alert_fields = list(fields) if fields else []
     alert_fields.append({
         "name": "保护动作",
         "value": "已中止本次检查，未更新 data/ 或完整文档基准。",
@@ -595,76 +673,106 @@ def send_heartbeat_notification(endpoint_count: int, config: dict):
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
 
-    payload = json.dumps({"embeds": [embed]}).encode('utf-8')
-
     try:
-        req = Request(
-            webhook_url,
-            data=payload,
-            headers={
-                'Content-Type': 'application/json',
-                'User-Agent': 'CoinGlass-Doc-Monitor/1.0'
-            },
-            method='POST'
-        )
-        with urlopen(req, timeout=30) as response:
-            if response.status in [200, 204]:
-                logger.info("Heartbeat notification sent")
-                return True
-            else:
-                logger.error(f"Heartbeat notification failed: {response.status}")
-    except URLError as e:
+        status = post_discord_payload(webhook_url, {"embeds": [embed]}, config=config)
+        if status in [200, 204]:
+            logger.info("Heartbeat notification sent")
+            return True
+        logger.error(f"Heartbeat notification failed: {status}")
+    except (HTTPError, *NETWORK_ERRORS) as e:
         logger.error(f"Failed to send heartbeat notification: {e}")
 
     return False
 
 
-def post_discord_payload(webhook_url: str, payload: dict, attachment_path: Optional[Path] = None):
-    """发送 Discord webhook，按需使用 multipart/form-data 上传附件"""
-    if attachment_path is None:
-        data = json.dumps(payload).encode('utf-8')
-        req = Request(
-            webhook_url,
-            data=data,
-            headers={
-                'Content-Type': 'application/json',
-                'User-Agent': 'CoinGlass-Doc-Monitor/1.0'
-            },
-            method='POST'
-        )
-        with urlopen(req, timeout=30) as response:
-            return response.status
-
-    boundary = f"----CoinGlassDocMonitor{uuid.uuid4().hex}"
-    payload_json = json.dumps(payload, ensure_ascii=False).encode('utf-8')
-    filename = attachment_path.name
-    file_bytes = attachment_path.read_bytes()
-
-    parts = [
-        f"--{boundary}\r\n".encode('utf-8'),
-        b'Content-Disposition: form-data; name="payload_json"\r\n',
-        b"Content-Type: application/json\r\n\r\n",
-        payload_json,
-        b"\r\n",
-        f"--{boundary}\r\n".encode('utf-8'),
-        f'Content-Disposition: form-data; name="files[0]"; filename="{filename}"\r\n'.encode('utf-8'),
-        b"Content-Type: text/markdown\r\n\r\n",
-        file_bytes,
-        b"\r\n",
-        f"--{boundary}--\r\n".encode('utf-8')
-    ]
-
-    req = Request(
-        webhook_url,
-        data=b''.join(parts),
-        headers={
-            'Content-Type': f'multipart/form-data; boundary={boundary}',
-            'User-Agent': 'CoinGlass-Doc-Monitor/1.0'
-        },
-        method='POST'
+def post_discord_payload(
+    webhook_url: str,
+    payload: dict,
+    attachment_path: Optional[Path] = None,
+    config: Optional[dict] = None,
+    timeout: Optional[int] = None,
+    retries: Optional[int] = None,
+    retry_delay: Optional[float] = None,
+    backoff_factor: Optional[float] = None,
+) -> Optional[int]:
+    """发送 Discord webhook，支持附件上传、429 Retry-After 和瞬时错误退避重试"""
+    cfg = config or {}
+    base_timeout = int(cfg.get("request_timeout_seconds", 30))
+    effective_timeout = (
+        int(timeout)
+        if timeout is not None
+        else (max(60, base_timeout) if attachment_path is not None else base_timeout)
     )
-    with urlopen(req, timeout=60) as response:
-        return response.status
+    max_retries = max(0, int(cfg.get("request_retries", 3) if retries is None else retries))
+    current_delay = float(cfg.get("request_retry_delay_seconds", 2) if retry_delay is None else retry_delay)
+    backoff = float(cfg.get("request_backoff_factor", 2) if backoff_factor is None else backoff_factor)
+    attempts = max(1, max_retries + 1)
+
+    if attachment_path is None:
+        request_body = json.dumps(payload).encode('utf-8')
+        content_type = 'application/json'
+    else:
+        boundary = f"----CoinGlassDocMonitor{uuid.uuid4().hex}"
+        payload_json = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+        filename = attachment_path.name
+        file_bytes = attachment_path.read_bytes()
+
+        parts = [
+            f"--{boundary}\r\n".encode('utf-8'),
+            b'Content-Disposition: form-data; name="payload_json"\r\n',
+            b"Content-Type: application/json\r\n\r\n",
+            payload_json,
+            b"\r\n",
+            f"--{boundary}\r\n".encode('utf-8'),
+            f'Content-Disposition: form-data; name="files[0]"; filename="{filename}"\r\n'.encode('utf-8'),
+            b"Content-Type: text/markdown\r\n\r\n",
+            file_bytes,
+            b"\r\n",
+            f"--{boundary}--\r\n".encode('utf-8')
+        ]
+        request_body = b''.join(parts)
+        content_type = f'multipart/form-data; boundary={boundary}'
+
+    last_error = None
+    for attempt in range(1, attempts + 1):
+        try:
+            req = Request(
+                webhook_url,
+                data=request_body,
+                headers={
+                    'Content-Type': content_type,
+                    'User-Agent': 'CoinGlass-Doc-Monitor/1.0'
+                },
+                method='POST'
+            )
+            with urlopen(req, timeout=effective_timeout) as response:
+                return getattr(response, "status", None) or response.getcode()
+        except HTTPError as e:
+            last_error = e
+            body = _read_http_error_body(e)
+            if e.code in TRANSIENT_HTTP_STATUSES and attempt < attempts:
+                delay = _parse_retry_after(e.headers, body, default_delay=current_delay)
+                logger.warning(
+                    f"Discord webhook HTTP {e.code}; retrying in {delay:g}s ({attempt}/{max_retries})"
+                )
+                time.sleep(delay)
+                current_delay *= backoff
+                continue
+            logger.error(f"Discord webhook failed: HTTP {e.code} {e.reason}")
+            return e.code
+        except NETWORK_ERRORS as e:
+            last_error = e
+            if attempt < attempts:
+                logger.warning(
+                    f"Discord webhook error: {e}; retrying in {current_delay:g}s ({attempt}/{max_retries})"
+                )
+                time.sleep(current_delay)
+                current_delay *= backoff
+                continue
+            break
+
+    logger.error(f"Discord webhook failed after {attempts} attempts: {last_error}")
+    return None
 
 
 def send_discord_notification(changes: dict, config: dict, attachment_path: Optional[Path] = None):
@@ -757,7 +865,7 @@ def send_discord_notification(changes: dict, config: dict, attachment_path: Opti
         }]
 
     try:
-        status = post_discord_payload(webhook_url, payload, attachment_to_send)
+        status = post_discord_payload(webhook_url, payload, attachment_to_send, config=config)
         if status in [200, 204]:
             if attachment_to_send:
                 logger.info("Discord notification sent successfully with attachment")
@@ -766,7 +874,7 @@ def send_discord_notification(changes: dict, config: dict, attachment_path: Opti
             return True
         else:
             logger.error(f"Discord notification failed: {status}")
-    except URLError as e:
+    except (HTTPError, *NETWORK_ERRORS) as e:
         logger.error(f"Failed to send Discord notification: {e}")
 
     return False
@@ -1086,21 +1194,10 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
                 "footer": {"text": "CoinGlass Doc Monitor"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }
-            payload = json.dumps({"embeds": [init_embed]}).encode('utf-8')
             try:
-                req = Request(
-                    config['discord_webhook'],
-                    data=payload,
-                    headers={
-                        'Content-Type': 'application/json',
-                        'User-Agent': 'CoinGlass-Doc-Monitor/1.0'
-                    },
-                    method='POST'
-                )
-                with urlopen(req, timeout=30):
-                    pass
-            except:
-                pass
+                post_discord_payload(config['discord_webhook'], {"embeds": [init_embed]}, config=config)
+            except (HTTPError, *NETWORK_ERRORS) as e:
+                logger.error(f"Failed to send initialization notification: {e}")
 
         return
 
@@ -1183,8 +1280,35 @@ def run_watch(dry_run: bool = False):
     logger.info("Starting watch mode...")
 
     while True:
-        run_check(dry_run=dry_run)
-        config = load_config()
+        try:
+            run_check(dry_run=dry_run)
+        except Exception as e:
+            logger.exception(f"Unexpected error during scheduled check: {e}")
+            if not dry_run:
+                try:
+                    alert_config = load_config()
+                    if alert_config.get("discord_webhook"):
+                        send_alert_notification(
+                            "🚨 CoinGlass Doc Monitor 异常",
+                            f"Unexpected error during check: {type(e).__name__}: {e}",
+                            [
+                                {
+                                    "name": "保护动作",
+                                    "value": "已记录异常并休眠至下一轮计划检查，避免立即重抓全部页面。",
+                                    "inline": False,
+                                }
+                            ],
+                            alert_config,
+                        )
+                except Exception as alert_err:
+                    logger.error(f"Failed to send watch-loop error alert: {alert_err}")
+
+        try:
+            config = load_config()
+        except Exception as e:
+            logger.error(f"Failed to load config for watch interval, defaulting to 24h: {e}")
+            config = {}
+
         interval_hours = float(config.get("check_interval_hours", 24))
         sleep_seconds = max(60, int(interval_hours * 3600))
         logger.info(f"Next check in {interval_hours:g} hours")
