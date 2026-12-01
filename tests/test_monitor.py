@@ -778,6 +778,70 @@ class NoChangesSkipGitCommitTest(unittest.TestCase):
         self.assertNotEqual(after_sha, before_sha)
         self.assertEqual(self._head_sha(self.remote), after_sha)
 
+    def test_failed_discord_leaves_no_orphaned_docs_for_subsequent_git_sync(self):
+        before_sha = self._head_sha(self.repo)
+        llms_body = (
+            "https://docs.coinglass.com/reference/ep-1.md\n"
+            "https://docs.coinglass.com/reference/ep-2.md\n"
+        ).encode("utf-8")
+
+        def fake_urlopen(req, timeout=30):
+            url = req.full_url
+            if url.endswith("/llms.txt"):
+                return _FakeHTTPResponse(llms_body)
+            if url.endswith("/ep-1.md"):
+                return _FakeHTTPResponse(b"# Endpoint 1\nChanged while Discord is down\n")
+            if url.endswith("/ep-2.md"):
+                return _FakeHTTPResponse(self.body_2.encode("utf-8"))
+            raise AssertionError(f"Unexpected URL {url}")
+
+        # Keep existing llms.txt clean first so docs/ isolation is directly tested
+        with (
+            mock.patch.object(monitor, "fetch_nav_urls", return_value=list(self.urls)),
+            mock.patch.object(monitor, "urlopen", side_effect=fake_urlopen),
+            mock.patch.object(monitor, "send_discord_notification", return_value=False),
+        ):
+            monitor.run_check()
+
+        # Running sync_to_git afterward must NOT find any orphaned dated or updated docs/*.md!
+        self.assertTrue(monitor.sync_to_git(self.cfg_data, "data: subsequent sync", self.repo))
+        self.assertEqual(self._head_sha(self.repo), before_sha)
+        self.assertEqual(
+            sorted(p.name for p in self.docs_dir.iterdir()),
+            ["coinglass_api_v4_docs.md"],
+        )
+        self.assertEqual((self.docs_dir / "coinglass_api_v4_docs.md").read_text(encoding="utf-8"), "# Docs\n")
+
+
+class SafetyGuardsAndNavigationParsingTest(unittest.TestCase):
+    def test_llms_navigation_extracts_deduped_reference_urls(self):
+        cfg = {"discord_webhook": "https://discord.example/hook", "base_url": "https://docs.coinglass.com"}
+        llms_sample = (
+            "# CoinGlass Docs\n"
+            "- [Auth](https://docs.coinglass.com/reference/authentication.md)\n"
+            "- [Auth dup](https://docs.coinglass.com/reference/authentication.md#header)\n"
+            "- [OI](/reference/oi-ohlc-history.md?foo=1)\n"
+        ).encode("utf-8")
+        with mock.patch.object(monitor, "urlopen", return_value=_FakeHTTPResponse(llms_sample)):
+            urls = monitor.fetch_nav_urls_llms(save_snapshot=False, config=cfg)
+        self.assertEqual(urls, ["/reference/authentication", "/reference/oi-ohlc-history"])
+
+    def test_safety_guards_reject_anomalous_counts_and_failures(self):
+        cfg = {
+            "min_endpoint_count": 100,
+            "min_endpoint_ratio": 0.6,
+            "max_endpoint_growth_ratio": 1.6,
+            "max_structure_change_ratio": 0.5,
+            "max_content_failure_count": 0,
+            "max_content_failure_ratio": 0.0,
+        }
+        old_nav = {"urls": [f"/reference/u-{i}" for i in range(180)]}
+        self.assertIsNotNone(monitor.low_endpoint_count_reason(50, old_nav, cfg))
+        self.assertIsNotNone(monitor.low_endpoint_count_reason(300, old_nav, cfg))
+        self.assertIsNone(monitor.low_endpoint_count_reason(188, old_nav, cfg))
+        self.assertIsNotNone(monitor.content_failure_reason(["/reference/u-1"], 188, cfg))
+        self.assertIsNone(monitor.content_failure_reason([], 188, cfg))
+
 
 if __name__ == "__main__":
     unittest.main()
