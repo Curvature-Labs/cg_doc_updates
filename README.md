@@ -87,8 +87,8 @@ cp config.json.example config.json
 - `attach_full_docs_on_change`：有变更时是否把最新版完整文档作为 Discord 附件发送。
 - `max_attachment_bytes`：附件大小上限，默认 10 MiB，对齐 Discord webhook 默认上传限制。
 - `request_timeout_seconds` / `request_retries` / `request_retry_delay_seconds` / `request_backoff_factor`：网络请求超时、重试次数和退避策略。
-- `notify_on`：保留字段，当前配置包含所有变更类型。
-- `git_autocommit`：每次检查成功后，把 `data/` 和 `docs/` 下的输出提交到 Git（默认 `false`，服务器上设为 `true`）。只暂存这两个目录，代码和配置改动不会被监控程序提交。
+- `notify_on`：控制触发 Discord 变更通知的事件类型，支持 `new_endpoint`、`removed_endpoint`、`content_change`。
+- `git_autocommit`：检测到文档变化并成功更新基准后，把 `data/` 和 `docs/` 下的输出提交到 Git（默认 `false`，服务器上设为 `true`）。无变化检查仅更新本地 `data/last_check.json` 并发送 heartbeat，不会制造空变动的日常 Git 提交。只暂存 `data/` 和 `docs/`，代码和配置改动不会被监控程序提交。
 - `git_push`：提交后推送到当前分支的 upstream（默认 `true`）。推送被拒绝时先合并 upstream 再推送；失败会发 Discord 告警，下一次检查自动重试推送。
 - `git_timeout_seconds`：单个 git 命令的超时，默认 120 秒。
 
@@ -170,7 +170,7 @@ tail -f logs/monitor.log
 
 ### Git 自动提交
 
-开启 `git_autocommit` 后，每次检查（包括无变化的 heartbeat 检查，`last_check.json` 会更新）都会产生一个提交，提交信息形如 `data: doc check 2026-11-08T21:46:40Z (no changes, 177 endpoints)`。提交作者取仓库的 Git 配置，推送使用运行用户的 Git 凭据（服务器上是 `gh auth git-credential`）。`--dry-run` 和中止的检查不会提交；中止时写入的 `data/llms.txt` 会在下一次成功检查时一起提交。
+开启 `git_autocommit` 后，仅在检测到实际文档变更（或初始化基准）时产生提交，提交信息形如 `data: doc check 2026-11-08T21:46:40Z (+1 -0 ~2, 188 endpoints)`；无变化的日常检查只更新本地 `data/last_check.json` 并发送 heartbeat，不向仓库提交 `"no changes"` 记录。提交作者取仓库的 Git 配置，推送使用运行用户的 Git 凭据（服务器上是 `gh auth git-credential`）。`--dry-run` 和中止的检查不会提交。
 
 Git 同步的测试使用临时仓库运行：`python3 -m unittest tests.test_git_sync`。
 
@@ -226,7 +226,7 @@ python3 monitor.py --init
 
 ## 日志
 
-- `logs/monitor.log`：脚本运行日志
+- `logs/monitor.log`：脚本运行日志（使用 `RotatingFileHandler` 自动按 10 MiB × 5 份轮转）
 - `journalctl --user -u coinglass-doc-monitor.service -f`：systemd 服务日志
 
 ## License

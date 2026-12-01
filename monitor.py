@@ -4,6 +4,7 @@ CoinGlass API 文档监控系统
 每日检查文档变化，发送 Discord 通知
 """
 
+import copy
 import json
 import hashlib
 import logging
@@ -18,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from http.client import HTTPException
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Optional
 from urllib.request import urlopen, Request
@@ -43,20 +45,71 @@ DEFAULT_USER_AGENT = (
 for directory in (DATA_DIR, DOCS_DIR, LOGS_DIR):
     directory.mkdir(parents=True, exist_ok=True)
 
-# 设置日志
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler(LOGS_DIR / "monitor.log"),
-        logging.StreamHandler()
-    ]
-)
+LOG_FORMAT = '%(asctime)s - %(levelname)s - %(message)s'
+LOG_MAX_BYTES = 10 * 1024 * 1024
+LOG_BACKUP_COUNT = 5
+
+
+def create_log_file_handler(
+    log_file: Path = LOGS_DIR / "monitor.log",
+    max_bytes: int = LOG_MAX_BYTES,
+    backup_count: int = LOG_BACKUP_COUNT,
+) -> RotatingFileHandler:
+    """创建带大小轮转的日志文件处理器，防止 monitor.log 无限膨胀"""
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    handler = RotatingFileHandler(
+        log_file,
+        maxBytes=max_bytes,
+        backupCount=backup_count,
+        encoding="utf-8",
+    )
+    handler.setFormatter(logging.Formatter(LOG_FORMAT))
+    return handler
+
+
+def _configure_logging() -> RotatingFileHandler:
+    file_handler = create_log_file_handler()
+    root_logger = logging.getLogger()
+    if not root_logger.handlers:
+        logging.basicConfig(
+            level=logging.INFO,
+            format=LOG_FORMAT,
+            handlers=[file_handler, logging.StreamHandler()],
+        )
+    else:
+        target_path = str((LOGS_DIR / "monitor.log").resolve())
+        has_rotating = False
+        for existing in list(root_logger.handlers):
+            if isinstance(existing, RotatingFileHandler) and getattr(existing, "baseFilename", None) == target_path:
+                has_rotating = True
+            elif (
+                isinstance(existing, logging.FileHandler)
+                and not isinstance(existing, RotatingFileHandler)
+                and getattr(existing, "baseFilename", None) == target_path
+            ):
+                root_logger.removeHandler(existing)
+                existing.close()
+        if not has_rotating:
+            root_logger.addHandler(file_handler)
+        if root_logger.level == logging.NOTSET:
+            root_logger.setLevel(logging.INFO)
+    return file_handler
+
+
+LOG_FILE_HANDLER = _configure_logging()
 logger = logging.getLogger(__name__)
 
+_CONFIG_CACHE: dict[str, object] = {"key": None, "config": None}
 
-def load_config() -> dict:
-    """加载配置文件"""
+
+def clear_config_cache():
+    """清空内存中的配置文件缓存"""
+    _CONFIG_CACHE["key"] = None
+    _CONFIG_CACHE["config"] = None
+
+
+def load_config(reload: bool = False) -> dict:
+    """加载配置文件（基于路径与 mtime 缓存，避免单轮检查重复读取磁盘）"""
     if not CONFIG_FILE.exists():
         logger.error(
             "Missing config.json. Copy config.json.example to config.json "
@@ -64,7 +117,12 @@ def load_config() -> dict:
         )
         sys.exit(1)
 
-    with open(CONFIG_FILE, 'r') as f:
+    stat = CONFIG_FILE.stat()
+    cache_key = (str(CONFIG_FILE.resolve()), stat.st_mtime_ns, stat.st_size)
+    if not reload and _CONFIG_CACHE["key"] == cache_key and _CONFIG_CACHE["config"] is not None:
+        return copy.deepcopy(_CONFIG_CACHE["config"])  # type: ignore[arg-type]
+
+    with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
         config = json.load(f)
 
     required_keys = ["discord_webhook", "base_url"]
@@ -93,6 +151,8 @@ def load_config() -> dict:
     config.setdefault("git_push", True)
     config.setdefault("git_timeout_seconds", 120)
 
+    _CONFIG_CACHE["key"] = cache_key
+    _CONFIG_CACHE["config"] = copy.deepcopy(config)
     return config
 
 
@@ -209,9 +269,10 @@ def fetch_url(
     retries: Optional[int] = None,
     retry_delay: Optional[float] = None,
     backoff_factor: Optional[float] = None,
+    config: Optional[dict] = None,
 ) -> Optional[str]:
     """获取 URL 内容"""
-    config = load_config()
+    config = load_config() if config is None else config
     timeout = int(config.get("request_timeout_seconds", timeout))
     retries = max(0, int(config.get("request_retries", 3) if retries is None else retries))
     retry_delay = float(config.get("request_retry_delay_seconds", 2) if retry_delay is None else retry_delay)
@@ -275,15 +336,15 @@ def normalize_reference_href(href: str, base_url: str = "") -> Optional[str]:
     return None
 
 
-def fetch_nav_urls_llms(save_snapshot: bool = True) -> list[str]:
+def fetch_nav_urls_llms(save_snapshot: bool = True, config: Optional[dict] = None) -> list[str]:
     """从 ReadMe 生成的 llms.txt 获取完整 reference Markdown 链接"""
-    config = load_config()
+    config = load_config() if config is None else config
     base_url = config['base_url'].rstrip('/')
     llms_path = config.get('llms_path', '/llms.txt')
     llms_url = f"{base_url}{llms_path}"
 
     logger.info(f"Fetching navigation URLs from llms.txt: {llms_url}")
-    content = fetch_url(llms_url, accept="text/plain,*/*")
+    content = fetch_url(llms_url, accept="text/plain,*/*", config=config)
     if not content:
         return []
 
@@ -307,11 +368,11 @@ def fetch_nav_urls_llms(save_snapshot: bool = True) -> list[str]:
     return urls
 
 
-def fetch_nav_urls_html() -> list[str]:
+def fetch_nav_urls_html(config: Optional[dict] = None) -> list[str]:
     """从静态 HTML 获取导航 URL（快速但可能不完整）"""
-    config = load_config()
+    config = load_config() if config is None else config
     base_url = config['base_url'].rstrip('/')
-    html = fetch_url(f"{base_url}/reference")
+    html = fetch_url(f"{base_url}/reference", config=config)
 
     if not html:
         return []
@@ -339,9 +400,9 @@ def _close_agent_browser():
         pass
 
 
-def fetch_nav_urls_browser() -> list[str]:
+def fetch_nav_urls_browser(config: Optional[dict] = None) -> list[str]:
     """使用 agent-browser 获取导航 URL（完整但较慢）"""
-    config = load_config()
+    config = load_config() if config is None else config
     base_url = config['base_url']
     start_url = f"{base_url}/reference/getting-started-with-your-api"
 
@@ -432,7 +493,11 @@ def fetch_nav_urls_browser() -> list[str]:
         return []
 
 
-def fetch_nav_urls(max_retries: int = 3, save_llms_snapshot: bool = True) -> list[str]:
+def fetch_nav_urls(
+    max_retries: int = 3,
+    save_llms_snapshot: bool = True,
+    config: Optional[dict] = None,
+) -> list[str]:
     """
     获取所有导航 URL
 
@@ -441,8 +506,10 @@ def fetch_nav_urls(max_retries: int = 3, save_llms_snapshot: bool = True) -> lis
     2. llms.txt 失败时，使用 HTML 方式，带重试机制
     3. 如果 HTML 方式完全失败，自动回退到 agent-browser
     """
+    config = load_config() if config is None else config
+
     # 方法1: llms.txt
-    llms_urls = fetch_nav_urls_llms(save_snapshot=save_llms_snapshot)
+    llms_urls = fetch_nav_urls_llms(save_snapshot=save_llms_snapshot, config=config)
     if llms_urls:
         return llms_urls
 
@@ -451,7 +518,7 @@ def fetch_nav_urls(max_retries: int = 3, save_llms_snapshot: bool = True) -> lis
     # 方法2: 静态 HTML（带重试）
     for attempt in range(max_retries):
         logger.info(f"Fetching navigation URLs from HTML (attempt {attempt + 1}/{max_retries})...")
-        html_urls = fetch_nav_urls_html()
+        html_urls = fetch_nav_urls_html(config=config)
 
         if html_urls:
             logger.info(f"HTML method found {len(html_urls)} URLs")
@@ -463,7 +530,7 @@ def fetch_nav_urls(max_retries: int = 3, save_llms_snapshot: bool = True) -> lis
 
     # 方法3: agent-browser 回退（当 HTML 完全失败时）
     logger.warning("HTML method failed after all retries, falling back to agent-browser...")
-    browser_urls = fetch_nav_urls_browser()
+    browser_urls = fetch_nav_urls_browser(config=config)
 
     if browser_urls:
         logger.info(f"agent-browser found {len(browser_urls)} URLs")
@@ -473,13 +540,19 @@ def fetch_nav_urls(max_retries: int = 3, save_llms_snapshot: bool = True) -> lis
     return []
 
 
-def fetch_content_md5(href: str) -> Optional[tuple[str, str]]:
-    """获取端点内容的 MD5 哈希和内容"""
-    config = load_config()
+def compute_content_md5(content: str) -> str:
+    """对统一换行符并去除行尾空白后的内容计算 MD5"""
+    normalized = strip_trailing_whitespace(content)
+    return hashlib.md5(normalized.encode('utf-8')).hexdigest()
+
+
+def fetch_content_md5(href: str, config: Optional[dict] = None) -> Optional[tuple[str, str]]:
+    """获取端点内容的标准化 MD5 哈希和原始内容"""
+    config = load_config() if config is None else config
     base_url = config['base_url'].rstrip('/')
     url = f"{base_url}{href}.md"
     try:
-        content = fetch_url(url, accept="text/markdown,text/plain,*/*")
+        content = fetch_url(url, accept="text/markdown,text/plain,*/*", config=config)
     except (HTTPError, *NETWORK_ERRORS) as e:
         logger.error(f"Failed to fetch content for {href}: {e}")
         return None
@@ -495,7 +568,7 @@ def fetch_content_md5(href: str) -> Optional[tuple[str, str]]:
     if content.startswith("<!DOCTYPE") or content.startswith("<html"):
         return None
 
-    md5 = hashlib.md5(content.encode('utf-8')).hexdigest()
+    md5 = compute_content_md5(content)
     return md5, content
 
 
@@ -507,7 +580,7 @@ def fetch_all_content_hashes(current_urls: list[str], config: dict) -> tuple[dic
     max_workers = max(1, int(config.get("max_workers", 8)))
 
     def fetch_one(href: str):
-        result = fetch_content_md5(href)
+        result = fetch_content_md5(href, config=config)
         return href, result
 
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
@@ -524,8 +597,11 @@ def fetch_all_content_hashes(current_urls: list[str], config: dict) -> tuple[dic
             href, content_result = result
             if content_result:
                 md5, content = content_result
+                raw_md5 = hashlib.md5(content.encode('utf-8')).hexdigest()
                 current_hashes[href] = {
                     "md5": md5,
+                    "raw_md5": raw_md5,
+                    "normalized": True,
                     "last_checked": datetime.now(timezone.utc).isoformat()
                 }
                 content_cache[href] = {
@@ -557,16 +633,108 @@ def compare_nav_structure(old_urls: list[str], new_urls: list[str]) -> dict:
     }
 
 
-def compare_content_hashes(old_hashes: dict, new_hashes: dict) -> list[str]:
-    """比较内容哈希，返回变动的端点"""
+def _legacy_adjust_heading_level(content: str, base_level: int = 4) -> str:
+    """Legacy pre-fence heading adjustment used only to match existing baseline docs."""
+    if not content:
+        return content
+    result = []
+    found_first_h1 = False
+    for line in content.split("\n"):
+        match = re.match(r"^(#{1,6})\s+(.+)", line)
+        if match:
+            original_level = len(match.group(1))
+            if not found_first_h1 and original_level == 1:
+                found_first_h1 = True
+                new_level = base_level
+            elif original_level == 1:
+                new_level = base_level + 1
+            else:
+                new_level = base_level + original_level
+            result.append(f"{'#' * min(new_level, 6)} {match.group(2)}")
+        else:
+            result.append(line)
+    return "\n".join(result)
+
+
+def _matches_previous_full_docs(content: str, previous_full_docs: str) -> bool:
+    """Check whether normalized endpoint content already exists verbatim in previous FULL_DOCS_FILE."""
+    if not previous_full_docs or not content:
+        return False
+    cleaned = strip_trailing_whitespace(content)
+    for rendered in (
+        adjust_heading_level(cleaned, base_level=4),
+        _legacy_adjust_heading_level(cleaned, base_level=4),
+    ):
+        if f"\n{rendered}\n\n---\n\n" in previous_full_docs:
+            return True
+    return False
+
+
+def compare_content_hashes(
+    old_hashes: dict,
+    new_hashes: dict,
+    content_cache: Optional[dict] = None,
+    previous_full_docs: Optional[str] = None,
+) -> list[str]:
+    """比较内容哈希，兼容历史 raw MD5 基准并忽略行尾空白或 CRLF 抖动"""
     changed = []
 
     for href, new_data in new_hashes.items():
-        if href in old_hashes:
-            if old_hashes[href].get('md5') != new_data.get('md5'):
+        if href not in old_hashes:
+            continue
+        old_data = old_hashes[href]
+        old_md5 = old_data.get('md5')
+        new_md5 = new_data.get('md5')
+
+        if old_data.get('normalized'):
+            if old_md5 != new_md5:
                 changed.append(href)
+            continue
+
+        # Legacy unnormalized baseline: accept match against normalized MD5, raw MD5,
+        # or already-rendered normalized section inside previous FULL_DOCS_FILE.
+        new_raw_md5 = new_data.get('raw_md5')
+        if old_md5 == new_md5 or (new_raw_md5 is not None and old_md5 == new_raw_md5):
+            continue
+
+        cached_content = (content_cache or {}).get(href, {}).get('content')
+        if cached_content and previous_full_docs and _matches_previous_full_docs(cached_content, previous_full_docs):
+            continue
+
+        changed.append(href)
 
     return sorted(changed)
+
+
+NOTIFY_EVENT_TO_CHANGE_KEY = {
+    "new_endpoint": "added",
+    "added": "added",
+    "removed_endpoint": "removed",
+    "removed": "removed",
+    "content_change": "content_changed",
+    "content_changed": "content_changed",
+}
+
+
+def filter_changes_for_notification(changes: dict, config: dict) -> dict:
+    """按 notify_on 配置过滤需要触发 Discord 通知的变更类型"""
+    raw_notify_on = config.get("notify_on")
+    if raw_notify_on is None:
+        enabled_keys = {"added", "removed", "content_changed"}
+    else:
+        enabled_keys = set()
+        for entry in raw_notify_on:
+            mapped = NOTIFY_EVENT_TO_CHANGE_KEY.get(str(entry).strip())
+            if mapped:
+                enabled_keys.add(mapped)
+            else:
+                logger.warning(f"Unknown notify_on event ignored: {entry!r}")
+
+    return {
+        "added": list(changes.get("added", [])) if "added" in enabled_keys else [],
+        "removed": list(changes.get("removed", [])) if "removed" in enabled_keys else [],
+        "content_changed": list(changes.get("content_changed", [])) if "content_changed" in enabled_keys else [],
+    }
 
 
 def low_endpoint_count_reason(current_count: int, old_nav: Optional[dict], config: dict) -> Optional[str]:
@@ -984,8 +1152,9 @@ def adjust_heading_level(content: str, base_level: int = 4) -> str:
 
 
 def strip_trailing_whitespace(content: str) -> str:
-    """清理生成文档里的行尾空格，避免上游示例污染仓库 diff"""
-    return '\n'.join(line.rstrip() for line in content.split('\n'))
+    """统一换行符并清理每行末尾空白字符，避免无意义空白抖动污染哈希与仓库 diff"""
+    normalized = content.replace('\r\n', '\n').replace('\r', '\n')
+    return '\n'.join(line.rstrip() for line in normalized.split('\n'))
 
 
 def generate_full_docs(
@@ -1086,7 +1255,7 @@ def _git_checked(args: list[str], repo_dir: Path, timeout: int) -> str:
     return result.stdout.strip()
 
 
-def sync_to_git(config: dict, message: str, repo_dir: Path = BASE_DIR) -> bool:
+def sync_to_git(config: dict, message: str, repo_dir: Optional[Path] = None) -> bool:
     """Commit monitor output under data/ and docs/ and push it upstream.
 
     Only data/ and docs/ are staged, so code or config edits in the work tree
@@ -1097,6 +1266,8 @@ def sync_to_git(config: dict, message: str, repo_dir: Path = BASE_DIR) -> bool:
     if not config.get("git_autocommit", False):
         return True
 
+    if repo_dir is None:
+        repo_dir = BASE_DIR
     timeout = int(config.get("git_timeout_seconds", 120))
     try:
         _git_checked(["add", "-A", "--", *GIT_SYNC_PATHS], repo_dir, timeout)
@@ -1155,12 +1326,16 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
             "removed": [],
             "content_changed": ["/reference/authentication"]
         }
-        send_discord_notification(test_changes, config)
+        notified_test_changes = filter_changes_for_notification(test_changes, config)
+        if any(notified_test_changes.values()):
+            send_discord_notification(notified_test_changes, config)
+        else:
+            logger.info("Test notification skipped because notify_on filtered all test events")
         return
 
     # 获取当前导航结构（优先 llms.txt，失败时回退到 HTML/browser）
     logger.info("Fetching current navigation structure...")
-    current_urls = fetch_nav_urls(save_llms_snapshot=not dry_run)
+    current_urls = fetch_nav_urls(save_llms_snapshot=not dry_run, config=config)
 
     if not current_urls:
         abort_check(
@@ -1293,7 +1468,15 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
     # 比较变化
     old_urls = old_nav.get('urls', [])
     structure_changes = compare_nav_structure(old_urls, list(current_hashes.keys()))
-    content_changes = compare_content_hashes(old_hashes.get('hashes', {}), current_hashes)
+    previous_full_docs = (
+        FULL_DOCS_FILE.read_text(encoding='utf-8') if FULL_DOCS_FILE.exists() else None
+    )
+    content_changes = compare_content_hashes(
+        old_hashes.get('hashes', {}),
+        current_hashes,
+        content_cache=content_cache,
+        previous_full_docs=previous_full_docs,
+    )
 
     changes = {
         "added": structure_changes['added'],
@@ -1318,18 +1501,22 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
                 "hashes": current_hashes
             }
 
-            # 在临时目录暂存完整文档附件，仅在通知成功后原子写入 docs/ 和 data/，避免失败留下脏归档。
             full_docs = generate_full_docs(nav_data, content_cache, generated_at=generated_at)
-            with tempfile.TemporaryDirectory(prefix="cg_doc_stage_") as staging_dir:
-                staged_attachment = Path(staging_dir) / dated_docs_file.name
-                write_text_atomic(staged_attachment, full_docs)
-                notification_sent = send_discord_notification(
-                    changes, config, attachment_path=staged_attachment
-                )
+            notified_changes = filter_changes_for_notification(changes, config)
+            if any(notified_changes.values()):
+                # 在临时目录暂存完整文档附件，仅在通知成功后原子写入 docs/ 和 data/，避免失败留下脏归档。
+                with tempfile.TemporaryDirectory(prefix="cg_doc_stage_") as staging_dir:
+                    staged_attachment = Path(staging_dir) / dated_docs_file.name
+                    write_text_atomic(staged_attachment, full_docs)
+                    notification_sent = send_discord_notification(
+                        notified_changes, config, attachment_path=staged_attachment
+                    )
 
-            if not notification_sent:
-                logger.error("Change notification failed; baseline data and docs were not updated")
-                return
+                if not notification_sent:
+                    logger.error("Change notification failed; baseline data and docs were not updated")
+                    return
+            else:
+                logger.info("Changes detected, but none match notify_on config; skipping Discord notification")
 
             # 更新完整文档归档与基准数据
             _commit_baseline_and_docs(full_docs, dated_docs_file, nav_data, hashes_data)
@@ -1340,7 +1527,7 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
         if not dry_run:
             send_heartbeat_notification(len(current_hashes), config)
 
-    # 保存检查记录
+    # 保存检查记录（无变化时只更新本地 last_check.json，不制造无意义的空改动 git commit）
     last_check = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "total_endpoints": len(current_hashes),
@@ -1351,14 +1538,14 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
     }
     if not dry_run:
         save_json(LAST_CHECK_FILE, last_check)
-        summary = (
-            f"+{len(changes['added'])} -{len(changes['removed'])} ~{len(changes['content_changed'])}"
-            if has_changes else "no changes"
-        )
-        sync_to_git(
-            config,
-            f"data: doc check {last_check['timestamp'][:19]}Z ({summary}, {len(current_hashes)} endpoints)",
-        )
+        if has_changes:
+            summary = f"+{len(changes['added'])} -{len(changes['removed'])} ~{len(changes['content_changed'])}"
+            sync_to_git(
+                config,
+                f"data: doc check {last_check['timestamp'][:19]}Z ({summary}, {len(current_hashes)} endpoints)",
+            )
+        else:
+            logger.info("Skipping git commit/push because no document changes were detected")
     else:
         logger.info("Dry run: not updating last_check.json")
 

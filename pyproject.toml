@@ -1,0 +1,9 @@
+[project]
+name = "cg-doc-updates"
+version = "0.1.0"
+description = "CoinGlass API V4 documentation monitor"
+requires-python = ">=3.9"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
