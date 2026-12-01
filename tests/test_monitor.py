@@ -211,5 +211,157 @@ class NetworkResilienceTest(unittest.TestCase):
         self.assertEqual([c.args[0] for c in sleep_mock.call_args_list], [7200, 7200])
 
 
+class AtomicDocStagingTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.data_dir = self.root / "data"
+        self.docs_dir = self.root / "docs"
+        self.data_dir.mkdir(parents=True)
+        self.docs_dir.mkdir(parents=True)
+
+        self.nav_file = self.data_dir / "nav_structure.json"
+        self.hashes_file = self.data_dir / "content_hashes.json"
+        self.last_check_file = self.data_dir / "last_check.json"
+        self.full_docs_file = self.docs_dir / "coinglass_api_v4_docs.md"
+        self.llms_file = self.data_dir / "llms.txt"
+
+        self.urls = [f"/reference/ep-{i}" for i in range(3)]
+        self.nav_file.write_text(
+            json.dumps({"last_updated": "2026-11-10T00:00:00+00:00", "urls": self.urls}),
+            encoding="utf-8",
+        )
+        self.hashes_file.write_text(
+            json.dumps(
+                {
+                    "last_updated": "2026-11-10T00:00:00+00:00",
+                    "hashes": {u: {"md5": "oldhash", "last_checked": "2026-11-10T00:00:00+00:00"} for u in self.urls},
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.full_docs_file.write_text("# Old Docs\nBaseline\n", encoding="utf-8")
+
+        self.config = {
+            "discord_webhook": "https://discord.example/api/webhooks/1/token",
+            "base_url": "https://docs.coinglass.com",
+            "min_endpoint_count": 2,
+            "min_endpoint_ratio": 0.5,
+            "max_endpoint_growth_ratio": 2.0,
+            "max_structure_change_ratio": 0.5,
+            "max_content_failure_count": 0,
+            "max_content_failure_ratio": 0.0,
+            "attach_full_docs_on_change": True,
+            "max_attachment_bytes": 10 * 1024 * 1024,
+            "request_retries": 0,
+            "git_autocommit": False,
+        }
+
+        self.patches = [
+            mock.patch.object(monitor, "BASE_DIR", self.root),
+            mock.patch.object(monitor, "DATA_DIR", self.data_dir),
+            mock.patch.object(monitor, "DOCS_DIR", self.docs_dir),
+            mock.patch.object(monitor, "NAV_STRUCTURE_FILE", self.nav_file),
+            mock.patch.object(monitor, "CONTENT_HASHES_FILE", self.hashes_file),
+            mock.patch.object(monitor, "LAST_CHECK_FILE", self.last_check_file),
+            mock.patch.object(monitor, "FULL_DOCS_FILE", self.full_docs_file),
+            mock.patch.object(monitor, "LLMS_SNAPSHOT_FILE", self.llms_file),
+        ]
+        for p in self.patches:
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(self.tmp.cleanup)
+
+    def _fake_hashes_and_cache(self, changed_href: str = "/reference/ep-0"):
+        hashes = {}
+        cache = {}
+        for u in self.urls:
+            md5 = "newhash" if u == changed_href else "oldhash"
+            content = f"# Title {u}\nUpdated body\n" if u == changed_href else f"# Title {u}\nSame\n"
+            hashes[u] = {"md5": md5, "last_checked": "2026-12-02T00:00:00+00:00"}
+            cache[u] = {"md5": md5, "content": content}
+        return hashes, cache, []
+
+    def test_failed_discord_webhook_leaves_zero_dirty_or_untracked_docs(self):
+        seen_attachments: list[tuple[str, bool, Path]] = []
+
+        def fake_notify(changes, config, attachment_path=None):
+            self.assertIsNotNone(attachment_path)
+            seen_attachments.append(
+                (attachment_path.name, attachment_path.exists(), attachment_path.parent)
+            )
+            # While notification is in flight, docs/ must still be completely untouched!
+            self.assertEqual(self.full_docs_file.read_text(encoding="utf-8"), "# Old Docs\nBaseline\n")
+            self.assertEqual(list(self.docs_dir.glob("*_coinglass_api_v4_docs.md")), [])
+            return False
+
+        with (
+            mock.patch.object(monitor, "load_config", return_value=dict(self.config)),
+            mock.patch.object(monitor, "fetch_nav_urls", return_value=list(self.urls)),
+            mock.patch.object(
+                monitor, "fetch_all_content_hashes", return_value=self._fake_hashes_and_cache()
+            ),
+            mock.patch.object(monitor, "send_discord_notification", side_effect=fake_notify),
+        ):
+            monitor.run_check()
+
+        self.assertEqual(len(seen_attachments), 1)
+        staged_name, existed_during_call, staged_parent = seen_attachments[0]
+        self.assertTrue(staged_name.endswith("_coinglass_api_v4_docs.md"))
+        self.assertTrue(existed_during_call)
+        self.assertNotEqual(staged_parent, self.docs_dir)
+        self.assertFalse((staged_parent / staged_name).exists())
+
+        self.assertEqual(self.full_docs_file.read_text(encoding="utf-8"), "# Old Docs\nBaseline\n")
+        self.assertEqual(sorted(p.name for p in self.docs_dir.iterdir()), ["coinglass_api_v4_docs.md"])
+        self.assertFalse(self.last_check_file.exists())
+
+    def test_successful_discord_webhook_atomically_writes_docs_and_baseline(self):
+        with (
+            mock.patch.object(monitor, "load_config", return_value=dict(self.config)),
+            mock.patch.object(monitor, "fetch_nav_urls", return_value=list(self.urls)),
+            mock.patch.object(
+                monitor, "fetch_all_content_hashes", return_value=self._fake_hashes_and_cache()
+            ),
+            mock.patch.object(monitor, "send_discord_notification", return_value=True),
+        ):
+            monitor.run_check()
+
+        self.assertIn("Updated body", self.full_docs_file.read_text(encoding="utf-8"))
+        dated_files = list(self.docs_dir.glob("*_coinglass_api_v4_docs.md"))
+        self.assertEqual(len(dated_files), 1)
+        self.assertEqual(
+            dated_files[0].read_text(encoding="utf-8"),
+            self.full_docs_file.read_text(encoding="utf-8"),
+        )
+        saved_hashes = json.loads(self.hashes_file.read_text(encoding="utf-8"))
+        self.assertEqual(saved_hashes["hashes"]["/reference/ep-0"]["md5"], "newhash")
+
+    def test_commit_baseline_and_docs_rolls_back_on_partial_disk_error(self):
+        dated_path = self.docs_dir / "2026-12-02_000000_UTC_coinglass_api_v4_docs.md"
+        real_save_json = monitor.save_json
+
+        def fail_on_hashes(filepath: Path, data: dict):
+            if filepath == self.hashes_file:
+                raise OSError("disk full")
+            return real_save_json(filepath, data)
+
+        with mock.patch.object(monitor, "save_json", side_effect=fail_on_hashes):
+            with self.assertRaises(OSError):
+                monitor._commit_baseline_and_docs(
+                    "# New Docs\n",
+                    dated_path,
+                    {"last_updated": "new", "urls": self.urls},
+                    {"last_updated": "new", "hashes": {}},
+                )
+
+        self.assertEqual(self.full_docs_file.read_text(encoding="utf-8"), "# Old Docs\nBaseline\n")
+        self.assertFalse(dated_path.exists())
+        self.assertEqual(
+            json.loads(self.nav_file.read_text(encoding="utf-8"))["last_updated"],
+            "2026-11-10T00:00:00+00:00",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

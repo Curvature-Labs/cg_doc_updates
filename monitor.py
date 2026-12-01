@@ -11,6 +11,7 @@ import math
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -112,9 +113,26 @@ def write_text_atomic(filepath: Path, content: str):
     """原子写入文本文件，避免进程中断留下半截文件"""
     filepath.parent.mkdir(parents=True, exist_ok=True)
     temp_file = filepath.with_name(f".{filepath.name}.{uuid.uuid4().hex}.tmp")
-    with open(temp_file, 'w', encoding='utf-8') as f:
-        f.write(content)
-    temp_file.replace(filepath)
+    try:
+        with open(temp_file, 'w', encoding='utf-8') as f:
+            f.write(content)
+        temp_file.replace(filepath)
+    except Exception:
+        temp_file.unlink(missing_ok=True)
+        raise
+
+
+def write_bytes_atomic(filepath: Path, data: bytes):
+    """原子写入二进制内容，用于回滚恢复"""
+    filepath.parent.mkdir(parents=True, exist_ok=True)
+    temp_file = filepath.with_name(f".{filepath.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        with open(temp_file, 'wb') as f:
+            f.write(data)
+        temp_file.replace(filepath)
+    except Exception:
+        temp_file.unlink(missing_ok=True)
+        raise
 
 
 def dated_full_docs_file(generated_at: Optional[datetime] = None) -> Path:
@@ -932,8 +950,13 @@ def strip_trailing_whitespace(content: str) -> str:
     return '\n'.join(line.rstrip() for line in content.split('\n'))
 
 
-def generate_full_docs(nav_structure: dict, content_cache: dict) -> str:
+def generate_full_docs(
+    nav_structure: dict,
+    content_cache: dict,
+    generated_at: Optional[datetime] = None,
+) -> str:
     """生成完整文档（带目录和标题层级调整）"""
+    generated_ts = (generated_at or datetime.now(timezone.utc)).astimezone(timezone.utc)
     # 提取所有端点的标题用于生成目录
     endpoints = []
     for href, data in content_cache.items():
@@ -953,7 +976,7 @@ def generate_full_docs(nav_structure: dict, content_cache: dict) -> str:
     lines = [
         "# CoinGlass API V4 Complete Documentation\n",
         f"> Source: https://docs.coinglass.com",
-        f"> Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S UTC')}",
+        f"> Generated: {generated_ts.strftime('%Y-%m-%d %H:%M:%S UTC')}",
         f"> Total Endpoints: {len(endpoints)}\n",
         "---\n",
         "## Table of Contents\n"
@@ -973,6 +996,34 @@ def generate_full_docs(nav_structure: dict, content_cache: dict) -> str:
         lines.append("\n\n---\n\n")
 
     return '\n'.join(lines)
+
+
+def _commit_baseline_and_docs(
+    full_docs: str,
+    dated_docs_file: Path,
+    nav_data: dict,
+    hashes_data: dict,
+):
+    """Atomically persist full docs, dated archive, and baseline JSONs with rollback on error."""
+    targets = (FULL_DOCS_FILE, dated_docs_file, NAV_STRUCTURE_FILE, CONTENT_HASHES_FILE)
+    backups: dict[Path, Optional[bytes]] = {
+        path: (path.read_bytes() if path.exists() else None) for path in targets
+    }
+    try:
+        write_text_atomic(FULL_DOCS_FILE, full_docs)
+        write_text_atomic(dated_docs_file, full_docs)
+        save_json(NAV_STRUCTURE_FILE, nav_data)
+        save_json(CONTENT_HASHES_FILE, hashes_data)
+    except Exception:
+        for path, prior_bytes in backups.items():
+            try:
+                if prior_bytes is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    write_bytes_atomic(path, prior_bytes)
+            except Exception as rollback_err:
+                logger.error(f"Rollback failed for {path}: {rollback_err}")
+        raise
 
 
 GIT_SYNC_PATHS = ("data", "docs")
@@ -1229,20 +1280,21 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
                 "hashes": current_hashes
             }
 
-            # 先生成最新版完整文档，并写一份日期开头的归档附件。
-            full_docs = generate_full_docs(nav_data, content_cache)
-            write_text_atomic(FULL_DOCS_FILE, full_docs)
-            write_text_atomic(dated_docs_file, full_docs)
+            # 在临时目录暂存完整文档附件，仅在通知成功后原子写入 docs/ 和 data/，避免失败留下脏归档。
+            full_docs = generate_full_docs(nav_data, content_cache, generated_at=generated_at)
+            with tempfile.TemporaryDirectory(prefix="cg_doc_stage_") as staging_dir:
+                staged_attachment = Path(staging_dir) / dated_docs_file.name
+                write_text_atomic(staged_attachment, full_docs)
+                notification_sent = send_discord_notification(
+                    changes, config, attachment_path=staged_attachment
+                )
 
-            # 发送通知
-            notification_sent = send_discord_notification(changes, config, attachment_path=dated_docs_file)
             if not notification_sent:
-                logger.error("Change notification failed; baseline data was not updated")
+                logger.error("Change notification failed; baseline data and docs were not updated")
                 return
 
-            # 更新基准数据
-            save_json(NAV_STRUCTURE_FILE, nav_data)
-            save_json(CONTENT_HASHES_FILE, hashes_data)
+            # 更新完整文档归档与基准数据
+            _commit_baseline_and_docs(full_docs, dated_docs_file, nav_data, hashes_data)
 
             logger.info("Baseline updated")
     else:
