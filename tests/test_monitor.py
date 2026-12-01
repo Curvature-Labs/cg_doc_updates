@@ -363,5 +363,96 @@ class AtomicDocStagingTest(unittest.TestCase):
         )
 
 
+class FencedCodeHeadingAdjustmentTest(unittest.TestCase):
+    def test_preserves_python_shell_and_yaml_comments_in_backtick_and_tilde_fences(self):
+        doc = "\n".join(
+            [
+                "# Aggregated Open Interest OHLC History",
+                "",
+                "## Example",
+                "",
+                "```python Python",
+                "import requests",
+                "",
+                "# Bitcoin market-wide open interest for the last 7 days",
+                "## Nested comment marker",
+                "resp = requests.get('https://open-api-v4.coinglass.com')",
+                "```",
+                "",
+                "~~~yaml",
+                "# YAML configuration comment",
+                "interval: 4h",
+                "~~~",
+                "",
+                "## Response Fields",
+            ]
+        )
+
+        adjusted = monitor.adjust_heading_level(doc, base_level=4)
+        expected = "\n".join(
+            [
+                "#### Aggregated Open Interest OHLC History",
+                "",
+                "###### Example",
+                "",
+                "```python Python",
+                "import requests",
+                "",
+                "# Bitcoin market-wide open interest for the last 7 days",
+                "## Nested comment marker",
+                "resp = requests.get('https://open-api-v4.coinglass.com')",
+                "```",
+                "",
+                "~~~yaml",
+                "# YAML configuration comment",
+                "interval: 4h",
+                "~~~",
+                "",
+                "###### Response Fields",
+            ]
+        )
+        self.assertEqual(adjusted, expected)
+
+    def test_handles_indented_fences_nested_longer_fences_and_inline_backtick_spans(self):
+        doc = "\n".join(
+            [
+                "   ```shell Read from the command line",
+                "# Leading code comment before real H1",
+                "curl https://docs.coinglass.com/llms.txt",
+                "  ```",
+                "",
+                "```inline `# not a fence` span```",
+                "",
+                "# Real Page Title",
+                "",
+                "````markdown",
+                "```python",
+                "# Comment inside nested 3-backtick fence",
+                "```",
+                "# Sample markdown heading inside 4-backtick showcase",
+                "```not-a-closing-fence-with-info",
+                "`````",
+                "",
+                "    ```python",
+                "# Heading after 4-space indented literal line (not a fence opener)",
+            ]
+        )
+
+        self.assertEqual(monitor.extract_title(doc), "Real Page Title")
+        adjusted = monitor.adjust_heading_level(doc, base_level=4)
+        lines = adjusted.split("\n")
+
+        self.assertIn("# Leading code comment before real H1", lines)
+        # First real H1 outside fences becomes level 4 (####), not level 5!
+        self.assertIn("#### Real Page Title", lines)
+        self.assertIn("# Comment inside nested 3-backtick fence", lines)
+        self.assertIn("# Sample markdown heading inside 4-backtick showcase", lines)
+        # After ````` closes the 4-backtick block and 4-space indented ``` is ignored as non-fence:
+        self.assertEqual(
+            lines[-1],
+            "##### Heading after 4-space indented literal line (not a fence opener)",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

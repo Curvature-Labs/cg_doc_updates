@@ -898,17 +898,50 @@ def send_discord_notification(changes: dict, config: dict, attachment_path: Opti
     return False
 
 
+_OPEN_FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+
+
+def _iter_markdown_lines_with_fence_state(content: str):
+    """Yield (line, in_fenced_code_block) following CommonMark §4.5 fence rules."""
+    open_fence_char: Optional[str] = None
+    open_fence_len: int = 0
+
+    for line in content.split("\n"):
+        stripped_cr = line[:-1] if line.endswith("\r") else line
+
+        if open_fence_char is None:
+            match = _OPEN_FENCE_RE.match(stripped_cr)
+            if match:
+                fence_seq, info_string = match.group(1), match.group(2)
+                fence_char = fence_seq[0]
+                if not (fence_char == "`" and "`" in info_string):
+                    open_fence_char = fence_char
+                    open_fence_len = len(fence_seq)
+                    yield line, True
+                    continue
+            yield line, False
+        else:
+            close_pattern = rf"^ {{0,3}}{re.escape(open_fence_char)}{{{open_fence_len},}}[ \t]*$"
+            if re.match(close_pattern, stripped_cr):
+                open_fence_char = None
+                open_fence_len = 0
+            yield line, True
+
+
 def extract_title(content: str) -> str:
-    """从 Markdown 内容中提取第一个 # 标题"""
-    for line in content.split('\n'):
-        if line.startswith('# '):
-            return line[2:].strip()
+    """从 Markdown 内容中提取第一个非代码块内的 # 标题"""
+    for line, in_fence in _iter_markdown_lines_with_fence_state(content):
+        if in_fence:
+            continue
+        stripped = line[:-1] if line.endswith("\r") else line
+        if stripped.startswith('# '):
+            return stripped[2:].strip()
     return "Untitled"
 
 
 def adjust_heading_level(content: str, base_level: int = 4) -> str:
     """
-    调整 Markdown 标题级别
+    调整 Markdown 标题级别（跳过 CommonMark 围栏代码块内容）
     - 第一个 # 标题转换为 base_level (####)
     - 后续的 # 标题都比 base_level 低一级 (#####)
     - 其他标题相应调整
@@ -916,12 +949,17 @@ def adjust_heading_level(content: str, base_level: int = 4) -> str:
     if not content:
         return content
 
-    lines = content.split('\n')
     result = []
     found_first_h1 = False
 
-    for line in lines:
-        match = re.match(r'^(#{1,6})\s+(.+)', line)
+    for line, in_fence in _iter_markdown_lines_with_fence_state(content):
+        if in_fence:
+            result.append(line)
+            continue
+
+        trailing_cr = "\r" if line.endswith("\r") else ""
+        core_line = line[:-1] if trailing_cr else line
+        match = re.match(r'^(#{1,6})\s+(.+)', core_line)
         if match:
             original_hashes = match.group(1)
             title_text = match.group(2)
@@ -938,7 +976,7 @@ def adjust_heading_level(content: str, base_level: int = 4) -> str:
 
             new_level = min(new_level, 6)
             new_hashes = '#' * new_level
-            result.append(f"{new_hashes} {title_text}")
+            result.append(f"{new_hashes} {title_text}{trailing_cr}")
         else:
             result.append(line)
 
