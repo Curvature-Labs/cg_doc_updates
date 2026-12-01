@@ -1,11 +1,13 @@
 # Logs
 logs/*.log
+logs/*.log.*
 
 # Config with sensitive data (webhook URL)
 config.json
 
 # Python
 __pycache__/
+.pytest_cache/
 *.py[cod]
 *$py.class
 .Python
