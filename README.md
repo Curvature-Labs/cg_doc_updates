@@ -89,7 +89,7 @@ cp config.json.example config.json
 - `request_timeout_seconds` / `request_retries` / `request_retry_delay_seconds` / `request_backoff_factor`：网络请求超时、重试次数和退避策略。
 - `notify_on`：控制触发 Discord 变更通知的事件类型，支持 `new_endpoint`、`removed_endpoint`、`content_change`。
 - `git_autocommit`：检测到文档变化并成功更新基准后，把 `data/` 和 `docs/` 下的输出提交到 Git（默认 `false`，服务器上设为 `true`）。无变化检查仅更新本地 `data/last_check.json` 并发送 heartbeat，不会制造空变动的日常 Git 提交。只暂存 `data/` 和 `docs/`，代码和配置改动不会被监控程序提交。
-- `git_push`：提交后推送到当前分支的 upstream（默认 `true`）。推送被拒绝时先合并 upstream 再推送；失败会发 Discord 告警，下一次检查自动重试推送。
+- `git_push`：提交后推送到当前分支的远端（默认 `true`，也支持可选 `git_remote` / `git_branch` 指定目标远端与分支）。推送被拒绝且远端有新提交时先合并再推送；若因瞬时故障推送失败会发 Discord 告警，后续检查（即使文档无新增变化）也会在不创建空状态提交的前提下自动补推积压提交。
 - `git_timeout_seconds`：单个 git 命令的超时，默认 120 秒。
 
 `config.json` 包含 webhook secret，不要提交到仓库。
