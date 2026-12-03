@@ -1255,12 +1255,193 @@ def _git_checked(args: list[str], repo_dir: Path, timeout: int) -> str:
     return result.stdout.strip()
 
 
+def _resolve_push_target(
+    config: dict,
+    repo_dir: Path,
+    timeout: int,
+) -> tuple[str, str, str, bool]:
+    """Resolve (remote_name, remote_branch, tracking_ref, set_upstream) for git push.
+
+    Supports standard @{upstream} tracking branches as well as repositories where
+    upstream tracking has not been established yet or where git_remote/git_branch
+    is explicitly configured.
+    """
+    cfg_remote = str(config.get("git_remote") or "").strip() or None
+    cfg_branch = str(config.get("git_branch") or "").strip() or None
+    if cfg_branch and cfg_branch.startswith("refs/heads/"):
+        cfg_branch = cfg_branch[len("refs/heads/"):]
+
+    sym = run_git(["symbolic-ref", "--quiet", "--short", "HEAD"], repo_dir, timeout)
+    current_branch = sym.stdout.strip() if sym.returncode == 0 and sym.stdout.strip() else None
+
+    branch_remote: Optional[str] = None
+    branch_merge: Optional[str] = None
+    if current_branch:
+        rem_res = run_git(["config", "--get", f"branch.{current_branch}.remote"], repo_dir, timeout)
+        if rem_res.returncode == 0 and rem_res.stdout.strip():
+            branch_remote = rem_res.stdout.strip()
+        merge_res = run_git(["config", "--get", f"branch.{current_branch}.merge"], repo_dir, timeout)
+        if merge_res.returncode == 0 and merge_res.stdout.strip():
+            raw_merge = merge_res.stdout.strip()
+            branch_merge = (
+                raw_merge[len("refs/heads/"):]
+                if raw_merge.startswith("refs/heads/")
+                else raw_merge
+            )
+
+    if cfg_remote:
+        remote_name = cfg_remote
+    elif branch_remote and branch_remote != ".":
+        remote_name = branch_remote
+    else:
+        remotes = [r.strip() for r in _git_checked(["remote"], repo_dir, timeout).splitlines() if r.strip()]
+        if "origin" in remotes:
+            remote_name = "origin"
+        elif len(remotes) == 1:
+            remote_name = remotes[0]
+        elif not remotes:
+            raise RuntimeError("No git remote configured for repository")
+        else:
+            raise RuntimeError(
+                f"Multiple git remotes configured ({', '.join(remotes)}) without branch upstream or git_remote"
+            )
+
+    if cfg_branch:
+        remote_branch = cfg_branch
+    elif not cfg_remote and branch_merge:
+        remote_branch = branch_merge
+    elif current_branch:
+        remote_branch = current_branch
+    else:
+        raise RuntimeError("Detached HEAD has no target branch; checkout a branch or set git_branch")
+
+    tracking_ref = f"refs/remotes/{remote_name}/{remote_branch}"
+    if cfg_remote is None and cfg_branch is None:
+        up_res = run_git(["rev-parse", "--symbolic-full-name", "@{upstream}"], repo_dir, timeout)
+        if up_res.returncode == 0 and up_res.stdout.strip().startswith("refs/remotes/"):
+            tracking_ref = up_res.stdout.strip()
+
+    has_upstream = bool(branch_remote and branch_remote != "." and branch_merge)
+    set_upstream = bool(current_branch and not has_upstream and cfg_remote is None and cfg_branch is None)
+    return remote_name, remote_branch, tracking_ref, set_upstream
+
+
+def _count_ahead_commits(
+    remote_name: str,
+    remote_branch: str,
+    tracking_ref: str,
+    repo_dir: Path,
+    timeout: int,
+) -> int:
+    """Count local commits on HEAD not yet present on remote_name/remote_branch."""
+    ref_exists = (
+        run_git(["rev-parse", "--verify", "--quiet", f"{tracking_ref}^{{commit}}"], repo_dir, timeout).returncode == 0
+    )
+    if ref_exists:
+        return int(_git_checked(["rev-list", "--count", f"{tracking_ref}..HEAD"], repo_dir, timeout) or 0)
+
+    ls_remote = _git_checked(["ls-remote", "--heads", remote_name, f"refs/heads/{remote_branch}"], repo_dir, timeout)
+    if ls_remote:
+        _git_checked(
+            ["fetch", "-q", remote_name, f"+refs/heads/{remote_branch}:{tracking_ref}"],
+            repo_dir,
+            timeout,
+        )
+        return int(_git_checked(["rev-list", "--count", f"{tracking_ref}..HEAD"], repo_dir, timeout) or 0)
+
+    unpushed = int(
+        _git_checked(["rev-list", "--count", "HEAD", "--not", f"--remotes={remote_name}"], repo_dir, timeout) or 0
+    )
+    return max(1, unpushed)
+
+
+def _push_ahead_commits(config: dict, repo_dir: Path, timeout: int) -> int:
+    """Push any local commits on HEAD ahead of the remote branch.
+
+    Returns the number of commits pushed (0 if HEAD is already synced or unborn).
+    """
+    _git_checked(["rev-parse", "--git-dir"], repo_dir, timeout)
+    if run_git(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], repo_dir, timeout).returncode != 0:
+        return 0
+
+    remote_name, remote_branch, tracking_ref, set_upstream = _resolve_push_target(config, repo_dir, timeout)
+    ahead = _count_ahead_commits(remote_name, remote_branch, tracking_ref, repo_dir, timeout)
+    if ahead == 0:
+        return 0
+
+    refspec = f"HEAD:refs/heads/{remote_branch}"
+    push_args = ["push", "-q", *(["-u"] if set_upstream else []), remote_name, refspec]
+    push = run_git(push_args, repo_dir, timeout)
+    if push.returncode != 0:
+        push_detail = (push.stderr or push.stdout).strip()
+        fetch = run_git(
+            ["fetch", "-q", remote_name, f"+refs/heads/{remote_branch}:{tracking_ref}"],
+            repo_dir,
+            timeout,
+        )
+        if fetch.returncode != 0:
+            raise RuntimeError(f"git {' '.join(push_args)} failed: {push_detail}")
+
+        is_ancestor = (
+            run_git(["merge-base", "--is-ancestor", tracking_ref, "HEAD"], repo_dir, timeout).returncode == 0
+        )
+        if is_ancestor:
+            raise RuntimeError(f"git {' '.join(push_args)} failed: {push_detail}")
+
+        # Upstream moved (for example a code change was merged): merge it, then push again.
+        logger.warning(
+            f"git push rejected because {remote_name}/{remote_branch} moved, merging upstream: {push_detail}"
+        )
+        merge = run_git(["merge", "-q", "--no-edit", tracking_ref], repo_dir, timeout)
+        if merge.returncode != 0:
+            run_git(["merge", "--abort"], repo_dir, timeout)
+            raise RuntimeError(
+                f"git merge with {remote_name}/{remote_branch} failed: {(merge.stderr or merge.stdout).strip()}"
+            )
+        _git_checked(push_args, repo_dir, timeout)
+
+    head_sha = _git_checked(["rev-parse", "HEAD"], repo_dir, timeout)
+    _git_checked(["update-ref", tracking_ref, head_sha], repo_dir, timeout)
+    logger.info(f"Pushed {ahead} monitor commit(s) to {remote_name}/{remote_branch}")
+    return ahead
+
+
+def push_unpushed_commits(config: dict, repo_dir: Optional[Path] = None) -> bool:
+    """Push previously committed local backlog commits without creating new commits.
+
+    Used on unchanged check rounds so a transient push failure in an earlier round
+    is automatically recovered without staging or committing runtime metadata such
+    as data/last_check.json. Preserves git_autocommit and git_push semantics.
+    """
+    if not config.get("git_autocommit", False) or not config.get("git_push", True):
+        logger.info("Skipping git commit/push because no document changes were detected")
+        return True
+
+    if repo_dir is None:
+        repo_dir = BASE_DIR
+    timeout = int(config.get("git_timeout_seconds", 120))
+    try:
+        pushed = _push_ahead_commits(config, repo_dir, timeout)
+        if pushed == 0:
+            logger.info("Skipping git commit/push because no document changes or unpushed commits were detected")
+        return True
+    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as e:
+        logger.error(f"Git sync failed: {e}")
+        send_alert_notification(
+            "⚠️ CoinGlass Doc Monitor git 同步失败",
+            str(e)[:3500],
+            [{"name": "repo", "value": str(repo_dir), "inline": False}],
+            config,
+        )
+        return False
+
+
 def sync_to_git(config: dict, message: str, repo_dir: Optional[Path] = None) -> bool:
     """Commit monitor output under data/ and docs/ and push it upstream.
 
     Only data/ and docs/ are staged, so code or config edits in the work tree
     are never committed by the monitor. A push that failed earlier is retried
-    on the next call because anything ahead of upstream is pushed. Returns
+    on subsequent checks because anything ahead of upstream is pushed. Returns
     False (and sends a Discord alert) on failure; never raises.
     """
     if not config.get("git_autocommit", False):
@@ -1286,21 +1467,7 @@ def sync_to_git(config: dict, message: str, repo_dir: Optional[Path] = None) -> 
         if not config.get("git_push", True):
             return True
 
-        ahead = int(_git_checked(["rev-list", "--count", "@{upstream}..HEAD"], repo_dir, timeout) or 0)
-        if ahead == 0:
-            return True
-
-        push = run_git(["push", "-q"], repo_dir, timeout)
-        if push.returncode != 0:
-            # Upstream moved (for example a code change was merged): merge it, then push again.
-            logger.warning(f"git push rejected, merging upstream: {push.stderr.strip()}")
-            _git_checked(["fetch", "-q"], repo_dir, timeout)
-            merge = run_git(["merge", "-q", "--no-edit", "@{upstream}"], repo_dir, timeout)
-            if merge.returncode != 0:
-                run_git(["merge", "--abort"], repo_dir, timeout)
-                raise RuntimeError(f"git merge with upstream failed: {(merge.stderr or merge.stdout).strip()}")
-            _git_checked(["push", "-q"], repo_dir, timeout)
-        logger.info(f"Pushed {ahead} monitor commit(s) upstream")
+        _push_ahead_commits(config, repo_dir, timeout)
         return True
     except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as e:
         logger.error(f"Git sync failed: {e}")
@@ -1545,7 +1712,7 @@ def run_check(force_init: bool = False, dry_run: bool = False, test_notify: bool
                 f"data: doc check {last_check['timestamp'][:19]}Z ({summary}, {len(current_hashes)} endpoints)",
             )
         else:
-            logger.info("Skipping git commit/push because no document changes were detected")
+            push_unpushed_commits(config)
     else:
         logger.info("Dry run: not updating last_check.json")
 

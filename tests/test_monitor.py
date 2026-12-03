@@ -700,10 +700,30 @@ class NoChangesSkipGitCommitTest(unittest.TestCase):
         self.addCleanup(monitor.clear_config_cache)
         self.addCleanup(self.tmp.cleanup)
 
-    def _head_sha(self, repo: Path) -> str:
+    def _head_sha(self, repo: Path, rev: str = "HEAD") -> str:
         return subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+            ["git", "rev-parse", rev], cwd=repo, check=True, capture_output=True, text=True
         ).stdout.strip()
+
+    def _commit_count(self, repo: Path, rev: str = "HEAD") -> int:
+        return int(
+            subprocess.run(
+                ["git", "rev-list", "--count", rev],
+                cwd=repo,
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout.strip()
+        )
+
+    def _remote_file_text(self, rel_path: str, branch: str = "main") -> str:
+        return subprocess.run(
+            ["git", "show", f"{branch}:{rel_path}"],
+            cwd=self.remote,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
 
     def test_no_changes_updates_local_last_check_and_heartbeat_without_git_commit(self):
         before_sha = self._head_sha(self.repo)
@@ -811,6 +831,222 @@ class NoChangesSkipGitCommitTest(unittest.TestCase):
             ["coinglass_api_v4_docs.md"],
         )
         self.assertEqual((self.docs_dir / "coinglass_api_v4_docs.md").read_text(encoding="utf-8"), "# Docs\n")
+
+    def test_rejected_push_is_retried_on_next_unchanged_check_without_extra_commits(self):
+        baseline_sha = self._head_sha(self.repo)
+        baseline_count = self._commit_count(self.repo)
+        self.assertEqual(self._head_sha(self.remote, "main"), baseline_sha)
+
+        # Install pre-receive hook on bare remote to reject Round 1 git push
+        hook_path = self.remote / "hooks" / "pre-receive"
+        hook_path.parent.mkdir(parents=True, exist_ok=True)
+        hook_path.write_text("#!/bin/sh\necho 'simulated remote push rejection' >&2\nexit 1\n", encoding="utf-8")
+        hook_path.chmod(0o755)
+
+        llms_body = (
+            "https://docs.coinglass.com/reference/ep-1.md\n"
+            "https://docs.coinglass.com/reference/ep-2.md\n"
+        ).encode("utf-8")
+        updated_ep1 = b"# Endpoint 1\nBody 1 updated in round 1\n"
+
+        def fake_urlopen(req, timeout=30):
+            url = req.full_url
+            if url.endswith("/llms.txt"):
+                return _FakeHTTPResponse(llms_body)
+            if url.endswith("/ep-1.md"):
+                return _FakeHTTPResponse(updated_ep1)
+            if url.endswith("/ep-2.md"):
+                return _FakeHTTPResponse(self.body_2.encode("utf-8"))
+            raise AssertionError(f"Unexpected URL {url}")
+
+        # Round 1: Doc changes detected -> local commit succeeds, push rejected by pre-receive hook
+        with (
+            mock.patch.object(monitor, "urlopen", side_effect=fake_urlopen),
+            mock.patch.object(monitor, "send_discord_notification", return_value=True) as change_mock,
+            mock.patch.object(monitor, "send_alert_notification", return_value=True) as alert_mock,
+            mock.patch.object(monitor, "send_heartbeat_notification", return_value=True) as hb_mock,
+        ):
+            monitor.run_check()
+
+        change_mock.assert_called_once()
+        alert_mock.assert_called_once()
+        hb_mock.assert_not_called()
+
+        round1_local_sha = self._head_sha(self.repo)
+        self.assertNotEqual(round1_local_sha, baseline_sha)
+        self.assertEqual(self._commit_count(self.repo), baseline_count + 1)
+        # Bare remote still has old commit and old docs content
+        self.assertEqual(self._head_sha(self.remote, "main"), baseline_sha)
+        self.assertEqual(self._remote_file_text("docs/coinglass_api_v4_docs.md"), "# Docs\n")
+
+        # Restore remote by removing the rejecting pre-receive hook
+        hook_path.unlink()
+
+        # Round 2: Content is unchanged relative to Round 1's local baseline -> pushes backlog commit
+        with (
+            mock.patch.object(monitor, "urlopen", side_effect=fake_urlopen),
+            mock.patch.object(monitor, "send_discord_notification", return_value=True) as change_mock_r2,
+            mock.patch.object(monitor, "send_alert_notification", return_value=True) as alert_mock_r2,
+            mock.patch.object(monitor, "send_heartbeat_notification", return_value=True) as hb_mock_r2,
+        ):
+            monitor.run_check()
+
+        change_mock_r2.assert_not_called()
+        alert_mock_r2.assert_not_called()
+        hb_mock_r2.assert_called_once_with(2, mock.ANY)
+
+        last_check = json.loads((self.data_dir / "last_check.json").read_text(encoding="utf-8"))
+        self.assertFalse(last_check["changes_detected"])
+
+        # Bare remote now has Round 1's commit and updated documentation, with ZERO extra heartbeat/last_check commits
+        self.assertEqual(self._head_sha(self.repo), round1_local_sha)
+        self.assertEqual(self._head_sha(self.remote, "main"), round1_local_sha)
+        self.assertEqual(self._commit_count(self.repo), baseline_count + 1)
+        self.assertEqual(self._commit_count(self.remote, "main"), baseline_count + 1)
+        self.assertIn(
+            "Body 1 updated in round 1",
+            self._remote_file_text("docs/coinglass_api_v4_docs.md"),
+        )
+
+        # Round 3: Still unchanged -> ahead is 0, no commits and no push errors
+        with (
+            mock.patch.object(monitor, "urlopen", side_effect=fake_urlopen),
+            mock.patch.object(monitor, "send_heartbeat_notification", return_value=True),
+            mock.patch.object(monitor, "send_alert_notification", return_value=True) as alert_mock_r3,
+        ):
+            monitor.run_check()
+
+        alert_mock_r3.assert_not_called()
+        self.assertEqual(self._head_sha(self.repo), round1_local_sha)
+        self.assertEqual(self._head_sha(self.remote, "main"), round1_local_sha)
+        self.assertEqual(self._commit_count(self.repo), baseline_count + 1)
+
+    def test_unchanged_check_preserves_git_push_false_git_autocommit_false_and_dry_run_boundaries(self):
+        baseline_sha = self._head_sha(self.repo)
+        baseline_count = self._commit_count(self.repo)
+        llms_body = (
+            "https://docs.coinglass.com/reference/ep-1.md\n"
+            "https://docs.coinglass.com/reference/ep-2.md\n"
+        ).encode("utf-8")
+
+        def make_urlopen(ep1_text: str):
+            def _fake(req, timeout=30):
+                url = req.full_url
+                if url.endswith("/llms.txt"):
+                    return _FakeHTTPResponse(llms_body)
+                if url.endswith("/ep-1.md"):
+                    return _FakeHTTPResponse(ep1_text.encode("utf-8"))
+                if url.endswith("/ep-2.md"):
+                    return _FakeHTTPResponse(self.body_2.encode("utf-8"))
+                raise AssertionError(f"Unexpected URL {url}")
+            return _fake
+
+        # 1) git_autocommit=True, git_push=False: commits locally on change, never pushes on change or unchanged
+        no_push_cfg = dict(self.cfg_data, git_autocommit=True, git_push=False)
+        self.cfg_file.write_text(json.dumps(no_push_cfg), encoding="utf-8")
+        monitor.clear_config_cache()
+
+        with (
+            mock.patch.object(monitor, "urlopen", side_effect=make_urlopen("# Endpoint 1\nLocal commit only\n")),
+            mock.patch.object(monitor, "send_discord_notification", return_value=True),
+            mock.patch.object(monitor, "send_alert_notification", return_value=True) as alert_mock,
+        ):
+            monitor.run_check()
+
+        local_commit_sha = self._head_sha(self.repo)
+        self.assertNotEqual(local_commit_sha, baseline_sha)
+        self.assertEqual(self._head_sha(self.remote, "main"), baseline_sha)
+        alert_mock.assert_not_called()
+
+        with (
+            mock.patch.object(monitor, "urlopen", side_effect=make_urlopen("# Endpoint 1\nLocal commit only\n")),
+            mock.patch.object(monitor, "send_heartbeat_notification", return_value=True),
+            mock.patch.object(monitor, "send_alert_notification", return_value=True) as alert_mock,
+        ):
+            monitor.run_check()
+
+        self.assertEqual(self._head_sha(self.repo), local_commit_sha)
+        self.assertEqual(self._commit_count(self.repo), baseline_count + 1)
+        self.assertEqual(self._head_sha(self.remote, "main"), baseline_sha)
+        alert_mock.assert_not_called()
+
+        # 2) dry_run=True with git_autocommit=True, git_push=True: never pushes backlog commit or creates new commit
+        self.cfg_file.write_text(json.dumps(self.cfg_data), encoding="utf-8")
+        monitor.clear_config_cache()
+        last_check_before_dry = (self.data_dir / "last_check.json").read_text(encoding="utf-8")
+
+        with mock.patch.object(monitor, "urlopen", side_effect=make_urlopen("# Endpoint 1\nLocal commit only\n")):
+            monitor.run_check(dry_run=True)
+        with mock.patch.object(monitor, "urlopen", side_effect=make_urlopen("# Endpoint 1\nDry run new edit\n")):
+            monitor.run_check(dry_run=True)
+
+        self.assertEqual(self._head_sha(self.repo), local_commit_sha)
+        self.assertEqual(self._head_sha(self.remote, "main"), baseline_sha)
+        self.assertEqual((self.data_dir / "last_check.json").read_text(encoding="utf-8"), last_check_before_dry)
+
+        # 3) git_autocommit=False, git_push=True: never creates commit on change and never pushes existing backlog
+        no_autocommit_cfg = dict(self.cfg_data, git_autocommit=False, git_push=True)
+        self.cfg_file.write_text(json.dumps(no_autocommit_cfg), encoding="utf-8")
+        monitor.clear_config_cache()
+
+        with (
+            mock.patch.object(monitor, "urlopen", side_effect=make_urlopen("# Endpoint 1\nLocal commit only\n")),
+            mock.patch.object(monitor, "send_heartbeat_notification", return_value=True),
+        ):
+            monitor.run_check()
+
+        self.assertEqual(self._head_sha(self.repo), local_commit_sha)
+        self.assertEqual(self._head_sha(self.remote, "main"), baseline_sha)
+
+        with (
+            mock.patch.object(monitor, "urlopen", side_effect=make_urlopen("# Endpoint 1\nDisk only update\n")),
+            mock.patch.object(monitor, "send_discord_notification", return_value=True),
+        ):
+            monitor.run_check()
+
+        self.assertIn("Disk only update", (self.docs_dir / "coinglass_api_v4_docs.md").read_text(encoding="utf-8"))
+        self.assertEqual(self._head_sha(self.repo), local_commit_sha)
+        self.assertEqual(self._commit_count(self.repo), baseline_count + 1)
+        self.assertEqual(self._head_sha(self.remote, "main"), baseline_sha)
+
+    def test_unchanged_check_pushes_backlog_without_upstream_tracking_ref(self):
+        baseline_sha = self._head_sha(self.repo)
+        llms_body = (
+            "https://docs.coinglass.com/reference/ep-1.md\n"
+            "https://docs.coinglass.com/reference/ep-2.md\n"
+        ).encode("utf-8")
+
+        def fake_urlopen(req, timeout=30):
+            url = req.full_url
+            if url.endswith("/llms.txt"):
+                return _FakeHTTPResponse(llms_body)
+            if url.endswith("/ep-1.md"):
+                return _FakeHTTPResponse(self.body_1.encode("utf-8"))
+            if url.endswith("/ep-2.md"):
+                return _FakeHTTPResponse(self.body_2.encode("utf-8"))
+            raise AssertionError(f"Unexpected URL {url}")
+
+        # Create a committed doc change locally, then remove upstream tracking & remote-tracking ref
+        (self.docs_dir / "coinglass_api_v4_docs.md").write_text("# Updated Docs Backlog\n", encoding="utf-8")
+        subprocess.run(["git", "add", "docs/coinglass_api_v4_docs.md"], cwd=self.repo, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "data: backlog doc update"], cwd=self.repo, check=True)
+        backlog_sha = self._head_sha(self.repo)
+        backlog_count = self._commit_count(self.repo)
+        subprocess.run(["git", "branch", "--unset-upstream", "main"], cwd=self.repo, check=True)
+        subprocess.run(["git", "update-ref", "-d", "refs/remotes/origin/main"], cwd=self.repo, check=True)
+        self.assertEqual(self._head_sha(self.remote, "main"), baseline_sha)
+
+        with (
+            mock.patch.object(monitor, "urlopen", side_effect=fake_urlopen),
+            mock.patch.object(monitor, "send_heartbeat_notification", return_value=True),
+            mock.patch.object(monitor, "send_alert_notification", return_value=True) as alert_mock,
+        ):
+            monitor.run_check()
+
+        alert_mock.assert_not_called()
+        self.assertEqual(self._head_sha(self.remote, "main"), backlog_sha)
+        self.assertEqual(self._commit_count(self.repo), backlog_count)
+        self.assertEqual(self._remote_file_text("docs/coinglass_api_v4_docs.md"), "# Updated Docs Backlog\n")
 
 
 class SafetyGuardsAndNavigationParsingTest(unittest.TestCase):
