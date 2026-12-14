@@ -1,7 +1,7 @@
 # CoinGlass API V4 Complete Documentation
 
 > Source: https://docs.coinglass.com
-> Generated: 2026-11-10 13:46:27 UTC
+> Generated: 2026-12-14 09:20:52 UTC
 > Total Endpoints: 188
 
 ---
@@ -200,7 +200,7 @@
 ---
 
 ---
-updatedAt: 2026-11-05T17:51:57.000Z
+updatedAt: 2026-12-14T03:58:14.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -336,8 +336,8 @@ API plans primarily differ in available data, historical range, request limits a
 | :----------- | :--------------------------------------------------------------------------------------------------------- | :--------------------- | ----------------: | :---------- |
 | Hobbyist     | Basic market data, open interest, funding rates, long/short ratios and ETFs                                | 4 hours                |                30 | Personal    |
 | Startup      | Adds CVD, flows, Hyperliquid whale alerts and wallet positions                                             | 30 minutes             |                80 | Personal    |
-| Standard     | Adds WebSocket, liquidation orders, order book heatmaps and large orders                                   | 1 minute               |               300 | Commercial  |
-| Professional | Adds liquidation heatmaps/maps, footprint charts and position analysis by tag; longer minute-level history | 1 minute               |             1,200 | Commercial  |
+| Standard     | Adds WebSocket, liquidation orders, order book heatmaps and large orders                                   | 1 minute               |               300 | Personal    |
+| Professional | Adds liquidation heatmaps/maps, footprint charts and position analysis by tag; longer minute-level history | 1 minute               |             1,200 | Personal    |
 | Enterprise   | Custom rates, data granularity, historical ranges and CSV/bulk delivery                                    | As agreed              |            Custom | Commercial  |
 
 “Finest candle interval” describes `interval` permissions on applicable historical endpoints. It is not the data update frequency or the granularity of raw order data. Daily ETF data, real-time lists and other datasets follow their endpoint descriptions.
@@ -412,7 +412,7 @@ CoinGlass API supports personal market monitoring, professional trading analysis
 </Accordion>
 
 <Accordion title="Can the data be used in commercial products?" icon="fa-circle-question">
-  Yes. Commercial use requires an API plan of Standard and above, subject to the Terms of Service.
+  Hobbyist, Startup, Standard and Professional are for personal use only. For commercial use, contact us about Enterprise customization; the Terms of Service and your agreed authorization apply.
 </Accordion>
 
 <Accordion title="Is there a free version of CoinGlass API?" icon="fa-circle-question">
@@ -795,7 +795,7 @@ REST endpoints send the key in the `CG-API-KEY` header; WebSocket sends it in th
 
 
 ---
-updatedAt: 2026-11-09T19:21:57.000Z
+updatedAt: 2026-12-14T03:58:14.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -820,7 +820,7 @@ All prices below are in USD. **Monthly plans are paid each month. Annual pricing
 | Public REST endpoints | 83 | 134 | 155 | 168 | All, customizable |
 | Requests / minute | 30 | 80 | 300 | 1,200 | Custom |
 | WebSocket channels | — | — | 4 | 4 | Custom |
-| Usage scope | Personal | Personal | Commercial | Commercial | Commercial |
+| Usage scope | Personal | Personal | Personal | Personal | Commercial |
 | Finest candle interval | 4 hours | 30 minutes | 1 minute | 1 minute | Custom granularity |
 | Update frequency | ≤ 1 minute | ≤ 1 minute | ≤ 1 minute | ≤ 1 minute | As agreed |
 | Technical support | Priority email | Priority email | Priority email | Priority live chat | Dedicated support |
@@ -830,7 +830,7 @@ All prices below are in USD. **Monthly plans are paid each month. Annual pricing
 
 Prices checked on November 4, 2026. See the [official pricing page](https://www.coinglass.com/pricing) for current prices and subscriptions. REST counts cover the public endpoints in the current [Endpoint Overview](./endpoint-overview); WebSocket channels are counted separately.
 
-Candle intervals describe `interval` permissions on applicable historical endpoints, not data update frequency. Available intervals and refresh rates are defined on each endpoint page. Requests per minute is a request quota, not a simultaneous connection limit. Commercial use requires Standard or above.
+Candle intervals describe `interval` permissions on applicable historical endpoints, not data update frequency. Available intervals and refresh rates are defined on each endpoint page. Requests per minute is a request quota, not a simultaneous connection limit. Hobbyist, Startup, Standard and Professional are for personal use only. For commercial use, contact us about Enterprise customization.
 
 ###### Core Capabilities by Plan
 
@@ -842,7 +842,7 @@ These are representative capabilities. Startup, Standard and Professional each i
 | :-- | :-- | :-- |
 | Hobbyist · 83 REST endpoints | Basic market data, derivatives metrics and ETFs | **Historical research**: [Aggregated Open Interest](./oi-ohlc-aggregated-history), [Funding Rates](./fr-ohlc-histroy), [Top Trader Position Long/Short Ratio](./top-longshort-position-ratio) and more; applicable candles start at 4-hour intervals.<br />**ETF data**: [Bitcoin ETF Flows](./etf-flows-history), ETF lists and other listed ETF endpoints.<br />**Usage rights**: Personal research and scripts. |
 | Startup · Adds 51, totaling 134 REST endpoints | CVD, flows and Hyperliquid whale data | **Additional data**: [Futures CVD](./futures-cvd-history), [Spot CVD](./spot-cvd-history) and [Coin Flows](./futures-netflow-list).<br />**Hyperliquid**: [Whale Alerts](./hyperliquid-whale-alert), [Whale Positions](./hyperliquid-whale-position) and [Wallet Positions](./hyperliquid-user-position).<br />**Intervals and usage**: Applicable candles start at 30-minute intervals; personal use only. |
-| Standard · Adds 21, totaling 155 REST endpoints | Commercial use, real-time streams and order data | **Real-time streams**: 4 [WebSocket channels](./ws-getting-started), covering liquidation orders, spot trades, futures trades and futures ticker snapshots.<br />**Additional data**: [REST Liquidation Orders](./liquidation-order), [Order Book Heatmaps](./orderbook-heatmap) and [Large Orders](./large-orderbook).<br />**Intervals and usage**: Applicable candles start at 1-minute intervals; commercial products are permitted. |
+| Standard · Adds 21, totaling 155 REST endpoints | Real-time streams and order data | **Real-time streams**: 4 [WebSocket channels](./ws-getting-started), covering liquidation orders, spot trades, futures trades and futures ticker snapshots.<br />**Additional data**: [REST Liquidation Orders](./liquidation-order), [Order Book Heatmaps](./orderbook-heatmap) and [Large Orders](./large-orderbook).<br />**Intervals and usage**: Applicable candles start at 1-minute intervals; personal use only. |
 | Professional · Adds 13, totaling 168 REST endpoints | Liquidation models, footprint charts and longer history | **Liquidation models**: [Liquidation Heatmaps](./liquidation-heatmap) Models 1/2/3, [Liquidation Maps](./liquidation-map) and [Liquidation Max Pain](./liquidation-max-pain).<br />**Detailed analysis**: [Futures Footprint Charts](./futures-footprint), spot footprint charts and [Hyperliquid Statistics by Tag](./futures-hyperliquid-position-distribution-by-tag-history).<br />**Historical range**: For example, up to 720 days of 1-hour candles; see the table below. Includes 1,200 requests per minute. |
 
 </ChoiceCards>
@@ -872,7 +872,7 @@ Enterprise history length and data granularity can be customized. Real-time orde
 
 Each endpoint page's API Plan table lists access and applicable intervals. [Endpoint Overview](./endpoint-overview) lists the minimum plan for each endpoint. When combining endpoints, start with the highest required plan, then check intervals, historical range, request rates and commercial usage rights.
 
-For example, the endpoints in the [Daily ETF Flow Report](./common-workflows#daily-etf-flow-report) are available from Hobbyist, but commercial products still require Standard or above. Adding a Professional liquidation heatmap means the full combination requires Professional or above.
+For example, the endpoints in the [Daily ETF Flow Report](./common-workflows#daily-etf-flow-report) are available from Hobbyist, but adding a Professional liquidation heatmap means the full combination requires Professional or above for personal use. For commercial use, contact us about Enterprise customization.
 
 ###### FAQ
 
@@ -884,8 +884,8 @@ For example, the endpoints in the [Daily ETF Flow Report](./common-workflows#dai
   Choose Hobbyist if you mainly use basic market data, open interest, funding rates and ETF data, with applicable candles at 4-hour or daily intervals. Choose Startup for CVD, flows, Hyperliquid whale data, or 30-minute/1-hour intervals on applicable candle endpoints.
 </Accordion>
 
-<Accordion title="Can Hobbyist or Startup be used in company projects?" icon="fa-circle-question">
-  Hobbyist and Startup are for personal use only. Choose Standard or above for commercial use, subject to the CoinGlass API Terms of Service on the [pricing page](https://www.coinglass.com/pricing).
+<Accordion title="Can personal-use plans be used in commercial products?" icon="fa-circle-question">
+  Hobbyist, Startup, Standard and Professional are for personal use only. For commercial use, contact us about Enterprise customization, subject to the CoinGlass API Terms of Service on the [pricing page](https://www.coinglass.com/pricing).
 </Accordion>
 
 <Accordion title="When do I need Professional or Enterprise?" icon="fa-circle-question">
@@ -1476,7 +1476,7 @@ For how to connect and subscribe, see the WebSocket [Getting Started](https://do
 
 
 ---
-updatedAt: 2026-11-09T19:21:57.000Z
+updatedAt: 2026-12-14T03:58:14.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -1498,7 +1498,7 @@ CoinGlass brings together open interest, funding rates, liquidations and order f
 | [Track Flows and Large Positions](#track-flows-and-large-positions)                                           | ETF net inflows/outflows, large Hyperliquid position openings/closings and current positions        | Flow dashboards, whale monitoring tools and research reports   |
 | [Test Strategies and Integrate Data into Your Systems](#test-strategies-and-integrate-data-into-your-systems) | Historical series, ongoing queries and supported real-time streams                                  | Backtest datasets, research databases and data services        |
 
-Choose a plan that meets the highest requirement among the endpoints in a workflow. Commercial products require Standard or above. See [API Plans and Permissions](./plans-and-permissions) for pricing, request limits and historical data ranges.
+Choose a plan that meets the highest requirement among the endpoints in a workflow. For commercial products, contact us about Enterprise customization to confirm the scope of authorization. See [API Plans and Permissions](./plans-and-permissions) for pricing, request limits and historical data ranges.
 
 ###### Understand the Market Structure Behind Price Moves
 
@@ -1558,7 +1558,7 @@ Choose a plan that meets the highest requirement among the endpoints in a workfl
 2. Display whale alerts by wallet, coin and time. Query current positions to add position sizes and risk-related fields.
 3. Show fund flows and large wallet positions in separate sections of the same research dashboard, with their respective update times, to produce daily reports or ongoing monitoring records.
 
-**Plan requirements**: ETF endpoints start at Hobbyist. Hyperliquid whale alerts, whale positions and wallet positions start at Startup. Commercial products require at least Standard.
+**Plan requirements**: ETF endpoints start at Hobbyist. Hyperliquid whale alerts, whale positions and wallet positions start at Startup. For commercial products, contact us about Enterprise customization to confirm the scope of authorization.
 
 **Data definitions**: ETF flows and wallet position changes measure different things. They cannot be added together or used to infer that funds moved between them. Whale alerts do not contain full position details, and current positions cannot replace a complete history. A public wallet address alone does not establish a known institutional identity.
 
@@ -1566,7 +1566,7 @@ Choose a plan that meets the highest requirement among the endpoints in a workfl
 
 1. Organize total net flows and fund details by the UTC date of `timestamp`. `flow_usd` is a USD value: positive for net inflows and negative for net outflows.
 2. Match each detail record's `etf_ticker` to `ticker` in the [BTC ETF List](./bitcoin-etfs) or [ETH ETF List](./ethereum-etf-list) to add fund names, types and current AUM. Match only funds actually returned in the flow data.
-3. Total net flows already include the fund details; do not add them again. Include `update_timestamp` with current AUM, which is not historical daily AUM. Leave missing dates empty and replace records for the same date when disclosures are updated. These endpoints start at Hobbyist; commercial products require at least Standard.
+3. Total net flows already include the fund details; do not add them again. Include `update_timestamp` with current AUM, which is not historical daily AUM. Leave missing dates empty and replace records for the same date when disclosures are updated. These endpoints start at Hobbyist; for commercial products, contact us about Enterprise customization to confirm the scope of authorization.
 
 ###### Test Strategies and Integrate Data into Your Systems
 
@@ -1793,7 +1793,7 @@ The time span returned by one request is approximately interval × limit. When y
 import os
 import requests
 
-##### Bitcoin market-wide open interest for the last 7 days, one candle every 4 hours
+# Bitcoin market-wide open interest for the last 7 days, one candle every 4 hours
 resp = requests.get(
     "https://open-api-v4.coinglass.com/api/futures/open-interest/aggregated-history",
     headers={"CG-API-KEY": os.environ["COINGLASS_API_KEY"]},
@@ -1935,7 +1935,7 @@ BASE_URL = "https://open-api-v4.coinglass.com"
 HEADERS = {"CG-API-KEY": os.environ["COINGLASS_API_KEY"]}
 INTERVAL_MS = {'1m': 60000, '3m': 180000, '5m': 300000, '15m': 900000, '30m': 1800000, '1h': 3600000, '2h': 7200000, '4h': 14400000, '6h': 21600000, '8h': 28800000, '12h': 43200000, '1d': 86400000, '1w': 604800000}
 
-##### Set this to your API plan's requests-per-minute limit: Hobbyist 30, Startup 80, Standard 300, Professional 1200; other programs using the same Key also use up the quota, so you can set it lower
+# Set this to your API plan's requests-per-minute limit: Hobbyist 30, Startup 80, Standard 300, Professional 1200; other programs using the same Key also use up the quota, so you can set it lower
 REQUESTS_PER_MINUTE = 30
 
 def fetch_range(path, params, interval, start_ms, end_ms, limit=1000):
@@ -2034,7 +2034,7 @@ UTC = local time − time zone offset. For example, in the UTC+8 time zone, to q
 
 
 ---
-updatedAt: 2026-11-11T01:27:22.000Z
+updatedAt: 2026-12-14T03:58:14.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -2489,7 +2489,7 @@ Always store your API keys securely and avoid committing configuration files tha
 </Accordion>
 
 <Accordion title="Can I connect CoinGlass MCP to my own AI application?" icon="fa-circle-question">
-  Yes. Any agent framework that supports MCP can connect to the remote service. Commercial products for end users require a commercial license on the Standard plan and above.
+  Yes. Any agent framework that supports MCP can connect to the remote service. For commercial products serving end users, contact us about Enterprise customization to confirm the scope of authorization.
 </Accordion>
 
 ###### About MCP and AI Crypto Market Analysis
@@ -2522,7 +2522,7 @@ MCP is better suited to interactive querying and analysis. When you need stable,
 
 
 ---
-updatedAt: 2026-10-29T07:00:12.000Z
+updatedAt: 2026-12-14T03:58:14.000Z
 agentTools:
   projectIndex: https://docs.coinglass.com/llms.txt
 ---
@@ -2812,7 +2812,7 @@ The value of the Skill is that the agent knows “what to query and how to read 
   <Card title="In-App AI Assistant" badge="Product" icon="fa-mobile-screen">
     “How is market sentiment right now?”
 
-    **What the Skill does**: Standardizes how metrics are interpreted so answers are consistent and easy to understand. Commercial products require the Standard plan and above
+    **What the Skill does**: Standardizes how metrics are interpreted so answers are consistent and easy to understand. For commercial products, contact us about Enterprise customization to confirm the scope of authorization
   </Card>
   <Card title="Weekly ETF Flow Report" badge="Research" icon="fa-book-open">
     “Summarize this week's net inflows for spot Bitcoin ETFs and explain the possible impact on price.”
@@ -2978,10 +2978,10 @@ AI tools can read the CoinGlass API docs directly: llms.txt is an index of publi
 </ChoiceCards>
 
 ```shell Read from the command line
-##### Docs index
+# Docs index
 curl https://docs.coinglass.com/llms.txt
 
-##### Single-page Markdown
+# Single-page Markdown
 curl https://docs.coinglass.com/reference/authentication.md
 ```
 
@@ -60216,7 +60216,7 @@ ws.onmessage = (event) => {
 };
 ```
 ```python Python
-##### Install first: pip install websockets
+# Install first: pip install websockets
 import asyncio
 from contextlib import suppress
 import json
