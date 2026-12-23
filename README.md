@@ -174,6 +174,8 @@ tail -f logs/monitor.log
 
 Git 同步的测试使用临时仓库运行：`python3 -m unittest tests.test_git_sync`。
 
+CI（`.github/workflows/ci.yml`）在组织的 `curv-ci` runner pool 上对每个 PR 跑 `scripts/ci.sh` 的全部步骤（`setup`、`check`、`test`）。克隆后执行一次 `git config core.hooksPath .githooks`，推送前会自动跑其中约 1 秒的 `check`。
+
 ### 测试 Discord 通知
 
 ```bash
