@@ -1,38 +1,42 @@
 name: CI
 
+# No push run on the default branch: the merge commit has the tree the PR run
+# already verified.
 on:
-  push:
-    branches:
-      - main
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+# One run per PR: a newer push cancels the run for the superseded head.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
+# Jobs run on the organization's curv-ci runner pool (dev-workflow,
+# docs/ci-runners.md): one fresh container per job, with the interpreter and uv
+# caches kept on the host, so nothing goes through the GitHub cache.
 jobs:
   test:
     name: test
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: [self-hosted, curv-ci]
+    timeout-minutes: 15
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
         with:
-          python-version: "3.12"
-
-      - name: Install pytest
-        run: python -m pip install --upgrade pip pytest
-
-      - name: Verify syntax and CLI help
-        run: |
-          python -m py_compile monitor.py tests/test_git_sync.py tests/test_monitor.py
-          python monitor.py --help >/dev/null
-          bash -n systemd_setup.sh
-
-      - name: Run unittest suite
-        run: python -m unittest discover -s tests -v
-
-      - name: Run pytest suite
-        run: pytest -v
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: '0.13.6'
+          enable-cache: false
+          # setup-uv otherwise points UV_CACHE_DIR at per-job scratch.
+          cache-local-path: ~/.cache/uv
+      - run: scripts/ci.sh setup
+      - run: scripts/ci.sh check
+      - run: scripts/ci.sh test
