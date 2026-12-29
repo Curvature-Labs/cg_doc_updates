@@ -19,9 +19,125 @@ permissions:
 # docs/ci-runners.md): one fresh container per job, with the interpreter and uv
 # caches kept on the host, so nothing goes through the GitHub cache.
 jobs:
+  change_scope:
+    name: change scope
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    runs-on: [self-hosted, curv-ci]
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.docs.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.md
+            /docs/*.md
+      - name: Check documentation scope against the exact PR base
+        id: docs
+        env:
+          DOC_BASE: ${{ github.event.pull_request.base.sha }}
+          DOC_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: python3 -B {0}
+        run: |
+          # dev-workflow docs scope v1. Compare immutable commits, including both sides of renames.
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+
+          def passive(path):
+              if path == "README.md":
+                  return True
+              if path in {"CONTRIBUTING.md", "MIGRATE.md", "runbook.md"}:
+                  return True
+              if not re.fullmatch(r"docs/[\w][\w .-]*\.md", path):
+                  return False
+              name = path.split("/")[1].lower()
+              return not (
+                  name in {"agents.md", "claude.md", "gemini.md", "rules.md", "skill.md", "deploy-mac-mini.md"}
+                  or name.startswith(("bootstrap", "fixture", "generated", "snapshot", "method-v4"))
+                  or re.match(r"\d{4}-\d\d-\d\d", name)
+              )
+
+
+          def changed_docs(base, head):
+              if not all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (base, head)):
+                  return []
+              git = ["git", "--no-replace-objects"]
+              if subprocess.check_output(git + ["rev-parse", "HEAD"]).decode().strip() != head:
+                  return []
+              if subprocess.call(git + ["merge-base", "--is-ancestor", base, head]):
+                  return []
+              raw = subprocess.check_output(git + [
+                  "diff", "--raw", "--no-abbrev", "--no-renames", "--ignore-submodules=none", "-z", base, head, "--"
+              ])
+              fields = raw.split(b"\0")
+              if len(fields) % 2 != 1 or fields[-1]:
+                  return []
+              paths = []
+              for meta, name in zip(fields[::2], fields[1::2]):
+                  old, new, _, _, status = meta.split()
+                  if (old, new, status) not in {(b":100644", b"100644", b"M"), (b":000000", b"100644", b"A")}:
+                      return []
+                  path = os.fsdecode(name)
+                  if not passive(path):
+                      return []
+                  paths.append(path)
+              return paths
+
+
+          def check_fences(text, name):
+              fence = None
+              for line in text.splitlines():
+                  if fence:
+                      if re.fullmatch(r" {0,3}" + fence[0] + "{%d,}" % len(fence) + r"[ \t]*", line):
+                          fence = None
+                  else:
+                      start = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+                      if start:
+                          fence = start.group(1)
+              if fence:
+                  raise SystemExit(f"{name}: unclosed Markdown fence")
+
+
+          def classify():
+              try:
+                  paths = changed_docs(os.environ["DOC_BASE"], os.environ["DOC_HEAD"])
+              except (OSError, ValueError, subprocess.CalledProcessError):
+                  return False
+              for name in paths:
+                  path = Path(name)
+                  if not path.is_file() or path.is_symlink() or path.stat().st_size > 4 * 1024 * 1024:
+                      return False
+                  text = path.read_text(encoding="utf-8")
+                  if not text.strip() or "\0" in text or re.search(r"^(?:<<<<<<< |>>>>>>> )", text, re.M):
+                      raise SystemExit(f"{name}: empty, binary or unresolved conflict")
+                  if re.search(r"<!--\s*(?:bootstrap:begin|doctest|generated)|^ *\x60{3,}(?:doctest|pycon)\b", text, re.I | re.M):
+                      return False
+                  check_fences(text, name)
+              print(f"Checked {len(paths)} passive Markdown file(s)" if paths else "Use normal verification")
+              return bool(paths)
+
+
+          if __name__ == "__main__":
+              light = classify()
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  print("docs_only=" + ("true" if light else "false"), file=output)
+
   test:
+    needs: change_scope
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request' ||
+      (needs.change_scope.result == 'success' && needs.change_scope.outputs.docs_only == 'false'))
     name: test
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: [self-hosted, curv-ci]
     timeout-minutes: 15
     steps:
