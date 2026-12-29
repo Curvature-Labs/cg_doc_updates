@@ -3,4 +3,8 @@
 # Enable once per clone: git config core.hooksPath .githooks
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+# Uncertain ranges, mixed pushes and missing tools use the existing checks.
+if python3 -IB .github/scripts/docs-only.py "${1:-}" main; then
+  exit 0
+fi
 exec scripts/ci.sh check
